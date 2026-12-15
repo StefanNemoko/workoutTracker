@@ -18,3 +18,9 @@ it('formats dates, with the year only when it differs', () => {
     expect(formatDate(new Date(2026, 11, 12, 18).toISOString(), now)).toBe('12 Dec');
     expect(formatDate(new Date(2025, 0, 3, 18).toISOString(), now)).toBe('3 Jan 2025');
 });
+
+it('formats workout length', async () => {
+    const { formatDuration } = await import('./time');
+    expect(formatDuration('2026-12-12T17:00:00Z', '2026-12-12T17:52:40Z')).toBe('52 min');
+    expect(formatDuration('2026-12-12T17:00:00Z', '2026-12-12T18:05:00Z')).toBe('1 h 5 min');
+});

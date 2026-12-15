@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/exercises', [ExerciseController::class, 'index']);
     Route::post('/exercises', [ExerciseController::class, 'store']);
+    Route::get('/exercises/{exercise}', [ExerciseController::class, 'show']);
     Route::put('/exercises/{exercise}', [ExerciseController::class, 'update']);
     Route::delete('/exercises/{exercise}', [ExerciseController::class, 'destroy']);
 });

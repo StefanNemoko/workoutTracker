@@ -81,7 +81,11 @@ export default function SessionShow({ session, exercises }: SessionProps) {
 
                     return (
                         <section key={exercise.id} className="rounded-2xl bg-card p-3">
-                            <h2 className="font-semibold">{exercise.name}</h2>
+                            <h2 className="font-semibold">
+                                <Link href={`/exercises/${exercise.exerciseId}`} className="underline decoration-line underline-offset-4">
+                                    {exercise.name}
+                                </Link>
+                            </h2>
                             <p className="text-xs text-muted">
                                 {exercise.last
                                     ? `Last time: ${formatDate(exercise.last.date)}${exercise.last.workoutName ? `, in ${exercise.last.workoutName}` : ''}`

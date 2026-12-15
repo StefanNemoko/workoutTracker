@@ -31,3 +31,10 @@ export function formatDate(iso: string, now: Date = new Date()): string {
 export function formatTime(iso: string): string {
     return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
+
+/** "52 min", or "1 h 5 min" from an hour. */
+export function formatDuration(startIso: string, endIso: string): string {
+    const minutes = Math.max(0, Math.floor((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000));
+    const h = Math.floor(minutes / 60);
+    return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
+}
