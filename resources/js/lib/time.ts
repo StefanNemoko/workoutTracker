@@ -1,0 +1,33 @@
+/** "24:16" under an hour, "1:02:05" from an hour. */
+export function formatElapsed(ms: number): string {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = String(total % 60).padStart(2, '0');
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+function startOfDay(date: Date): number {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** Calendar days in the phone's timezone: "today", "yesterday", "6 days ago". */
+export function daysAgo(iso: string, now: Date = new Date()): string {
+    const days = Math.round((startOfDay(now) - startOfDay(new Date(iso))) / 86_400_000);
+    if (days <= 0) return 'today';
+    if (days === 1) return 'yesterday';
+    return `${days} days ago`;
+}
+
+/** "12 Dec", or "3 Jan 2025" when the year differs from now. */
+export function formatDate(iso: string, now: Date = new Date()): string {
+    const date = new Date(iso);
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+    if (date.getFullYear() !== now.getFullYear()) options.year = 'numeric';
+    return date.toLocaleDateString('en-GB', options);
+}
+
+/** "18:42" in the phone's timezone. */
+export function formatTime(iso: string): string {
+    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}

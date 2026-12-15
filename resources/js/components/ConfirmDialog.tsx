@@ -5,12 +5,13 @@ type Props = {
     title: string;
     message: string;
     confirmLabel: string;
+    cancelLabel?: string;
     danger?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
 };
 
-export function ConfirmDialog({ open, title, message, confirmLabel, danger, onConfirm, onCancel }: Props) {
+export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel = 'Cancel', danger, onConfirm, onCancel }: Props) {
     if (!open) return null;
 
     return (
@@ -27,7 +28,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger, onCo
                 </h2>
                 <p className="mt-2 text-muted">{message}</p>
                 <div className="mt-5 flex justify-end gap-2">
-                    <Button onClick={onCancel}>Cancel</Button>
+                    <Button onClick={onCancel}>{cancelLabel}</Button>
                     <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} autoFocus>
                         {confirmLabel}
                     </Button>

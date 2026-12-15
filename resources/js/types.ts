@@ -19,3 +19,17 @@ export type WorkoutDraft = {
     name: string;
     exercises: { exerciseId: number; name: string; targetSets: number }[];
 };
+
+export type { SetValue } from '@/lib/numbers';
+
+export type SessionProps = {
+    session: { id: number; workoutName: string; startedAt: string; stale: boolean; lastSetAt: string | null };
+    exercises: {
+        id: number;
+        exerciseId: number;
+        name: string;
+        targetSets: number;
+        sets: import('@/lib/numbers').SetValue[];
+        last: { date: string; workoutName: string | null; sets: import('@/lib/numbers').SetValue[] } | null;
+    }[];
+};
