@@ -25,6 +25,14 @@ export function AppLayout({ title, action, children }: Props) {
                     {action}
                 </header>
                 {children}
+                <Link
+                    href="/logout"
+                    method="post"
+                    as="button"
+                    className="mt-10 block min-h-10 text-sm text-muted underline"
+                >
+                    Log out
+                </Link>
             </main>
             <nav
                 aria-label="Main"
