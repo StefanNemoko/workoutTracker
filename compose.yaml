@@ -1,0 +1,23 @@
+# Production, on the mini PC. Reached only through the shared Cloudflare tunnel on the
+# external "web" network; no ports are published. See docs/mini-pc.md.
+name: workout
+
+services:
+  app:
+    build: .
+    image: workout-tracker:latest
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - data:/data
+    networks:
+      web:
+        aliases:
+          - workout
+
+volumes:
+  data:
+
+networks:
+  web:
+    external: true
