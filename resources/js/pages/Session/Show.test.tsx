@@ -137,3 +137,12 @@ it('prefills a new exercise from the set above once it is saved', async () => {
     await waitFor(() => expect(screen.getByLabelText('Set 2 of Bench press, kg')).toHaveValue('82.5'));
     expect(screen.getByLabelText('Set 3 of Bench press, reps')).toHaveValue('6');
 });
+
+it('asks "Still going?" when the page comes back stale without remounting', () => {
+    const p = props();
+    const { rerender } = render(<SessionShow {...p} />);
+    expect(screen.queryByText('Still going?')).not.toBeInTheDocument();
+
+    rerender(<SessionShow {...p} session={{ ...p.session, stale: true, lastSetAt: '2026-12-15T18:42:00Z' }} />);
+    expect(screen.getByText('Still going?')).toBeInTheDocument();
+});

@@ -29,6 +29,11 @@ export default function SessionShow({ session, exercises }: SessionProps) {
     const [dirtyRows, setDirtyRows] = useState<Set<string>>(new Set());
     const [dialog, setDialog] = useState<Dialog>(session.stale ? 'stale' : null);
 
+    // The page stays mounted when the app comes back from the background, so check again on fresh props.
+    useEffect(() => {
+        if (session.stale) setDialog((current) => current ?? 'stale');
+    }, [session.stale]);
+
     // Fresh props (after returning to the app) replace what is known to be saved.
     useEffect(() => setSavedSets(Object.fromEntries(exercises.map((e) => [e.id, e.sets]))), [exercises]);
 
