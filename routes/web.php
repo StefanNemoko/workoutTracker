@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ExerciseController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\SessionController;
+use App\Http\Controllers\SetLogController;
 use App\Http\Controllers\WorkoutController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,6 +20,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/workouts/{workout}/edit', [WorkoutController::class, 'edit']);
     Route::put('/workouts/{workout}', [WorkoutController::class, 'update']);
     Route::delete('/workouts/{workout}', [WorkoutController::class, 'destroy']);
+
+    Route::post('/workouts/{workout}/start', [SessionController::class, 'start']);
+    Route::get('/session', [SessionController::class, 'show']);
+    Route::post('/session/finish', [SessionController::class, 'finish']);
+    Route::delete('/session', [SessionController::class, 'discard']);
+    Route::put('/session-exercises/{sessionExercise}/sets/{number}', [SetLogController::class, 'update'])->whereNumber('number');
+    Route::delete('/session-exercises/{sessionExercise}/sets/{number}', [SetLogController::class, 'destroy'])->whereNumber('number');
 
     Route::get('/exercises', [ExerciseController::class, 'index']);
     Route::post('/exercises', [ExerciseController::class, 'store']);

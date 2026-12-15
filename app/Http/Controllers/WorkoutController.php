@@ -6,23 +6,40 @@ use App\Http\Requests\WorkoutRequest;
 use App\Models\Exercise;
 use App\Models\Workout;
 use App\Models\WorkoutExercise;
+use App\Services\SessionService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class WorkoutController extends Controller
 {
-    public function index(): Response
+    public function index(SessionService $sessions): Response
     {
+        $workouts = Workout::withCount('exercises')
+            ->withMax(['sessions as last_done_at' => fn ($query) => $query->whereNotNull('finished_at')], 'finished_at')
+            ->get()
+            // Never-done first, then the one done longest ago; it is probably next.
+            ->sortBy([
+                fn (Workout $a, Workout $b) => ($a->last_done_at !== null) <=> ($b->last_done_at !== null),
+                fn (Workout $a, Workout $b) => $a->last_done_at <=> $b->last_done_at,
+                fn (Workout $a, Workout $b) => strcasecmp($a->name, $b->name),
+            ]);
+
+        $active = $sessions->active();
+
         return Inertia::render('Workouts/Index', [
-            'workouts' => Workout::withCount('exercises')->orderBy('name')->get()
-                ->map(fn (Workout $workout) => [
-                    'id' => $workout->id,
-                    'name' => $workout->name,
-                    'exerciseCount' => $workout->exercises_count,
-                    'lastDoneAt' => null,
-                ])->all(),
+            'workouts' => $workouts->values()->map(fn (Workout $workout) => [
+                'id' => $workout->id,
+                'name' => $workout->name,
+                'exerciseCount' => $workout->exercises_count,
+                'lastDoneAt' => $workout->last_done_at ? Carbon::parse($workout->last_done_at)->toIso8601String() : null,
+            ])->all(),
+            'active' => $active ? [
+                'workoutName' => $active->workout_name,
+                'startedAt' => $active->started_at->toIso8601String(),
+            ] : null,
         ]);
     }
 

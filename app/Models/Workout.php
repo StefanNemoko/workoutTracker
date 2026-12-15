@@ -17,4 +17,10 @@ class Workout extends Model
     {
         return $this->hasMany(WorkoutExercise::class)->orderBy('position');
     }
+
+    /** @return HasMany<WorkoutSession, $this> */
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(WorkoutSession::class);
+    }
 }
