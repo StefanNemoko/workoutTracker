@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs a command in the development PHP container, e.g. `bin/dev php artisan test`.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MSYS_NO_PATHCONV=1 exec docker compose -f compose.dev.yaml run --rm -T app "$@"

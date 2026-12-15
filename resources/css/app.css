@@ -1,0 +1,59 @@
+@import 'tailwindcss';
+
+/* Theme colours. See the design's Colours section; every colour in the app comes from here. */
+:root {
+    color-scheme: light;
+    --bg: #eff9f0;
+    --text: #13070c;
+    --muted: #6b4d57;
+    --card: #e6e1da;
+    --line: #ddc8c4;
+    --primary: #6b4d57;
+    --on-primary: #eff9f0;
+    --saved: #ddc8c4;
+    --chart: #6b4d57;
+    --error: #a3122a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --bg: #13070c;
+        --text: #eff9f0;
+        --muted: #ddc8c4;
+        --card: #241519;
+        --line: #3a2629;
+        --primary: #896a67;
+        --on-primary: #eff9f0;
+        --saved: #4a3539;
+        --chart: #ddc8c4;
+        --error: #ff9aa5;
+    }
+}
+
+@theme inline {
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --color-bg: var(--bg);
+    --color-text: var(--text);
+    --color-muted: var(--muted);
+    --color-card: var(--card);
+    --color-line: var(--line);
+    --color-primary: var(--primary);
+    --color-on-primary: var(--on-primary);
+    --color-saved: var(--saved);
+    --color-chart: var(--chart);
+    --color-error: var(--error);
+}
+
+html,
+body {
+    background: var(--bg);
+    color: var(--text);
+}
+
+/* iPhones zoom in on inputs with text under 16px. */
+input,
+select,
+textarea {
+    font-size: 16px;
+}

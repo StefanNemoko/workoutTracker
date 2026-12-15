@@ -1,0 +1,20 @@
+# Development only. Runs PHP 8.4 in Docker; the project folder is mounted at /app.
+# The SQLite database lives in the named volume at /data, because SQLite's WAL
+# mode is unreliable on Windows folder mounts. DB_DATABASE is set in .env, never
+# here: a container variable would override phpunit.xml and tests would wipe it.
+name: workout-laravel-dev
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/dev.Dockerfile
+    volumes:
+      - .:/app
+      - data:/data
+    ports:
+      - "8000:8000"
+    command: php artisan serve --host=0.0.0.0 --port=8000
+
+volumes:
+  data:
