@@ -6,3 +6,16 @@ export type Exercise = {
     isCustom: boolean;
     best: string | null;
 };
+
+export type WorkoutSummary = {
+    id: number;
+    name: string;
+    exerciseCount: number;
+    lastDoneAt: string | null;
+};
+
+export type WorkoutDraft = {
+    id: number;
+    name: string;
+    exercises: { exerciseId: number; name: string; targetSets: number }[];
+};
