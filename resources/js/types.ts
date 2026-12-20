@@ -22,6 +22,8 @@ export type WorkoutDraft = {
 
 export type { SetValue } from '@/lib/numbers';
 
+export type PastSession = { id: number; workoutName: string; startedAt: string; finishedAt: string };
+
 export type SessionProps = {
     session: { id: number; workoutName: string; startedAt: string; stale: boolean; lastSetAt: string | null };
     exercises: {

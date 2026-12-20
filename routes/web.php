@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ExerciseController;
+use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SetLogController;
@@ -27,6 +28,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/session', [SessionController::class, 'discard']);
     Route::put('/session-exercises/{sessionExercise}/sets/{number}', [SetLogController::class, 'update'])->whereNumber('number');
     Route::delete('/session-exercises/{sessionExercise}/sets/{number}', [SetLogController::class, 'destroy'])->whereNumber('number');
+
+    Route::get('/history', [HistoryController::class, 'index']);
+    Route::get('/history/{session}', [HistoryController::class, 'show']);
+
 
     Route::get('/exercises', [ExerciseController::class, 'index']);
     Route::post('/exercises', [ExerciseController::class, 'store']);

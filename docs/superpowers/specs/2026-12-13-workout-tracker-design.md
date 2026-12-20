@@ -47,7 +47,7 @@ The owner first asked for free GCP hosting, then proposed the mini PC, which the
 
 Mockups are in `.superpowers/brainstorm/637-1797192459/content/`: `exercise-history.html` (option A was chosen), `main-screens-v3.html` (final colours), and the Exercises screen in `timer-and-exercises.html`. Ignore the per-set timer in that last file; it was rejected.
 
-Two bottom tabs: **Workouts** and **Exercises**. Light and dark follow the phone (my call).
+Three bottom tabs: **Workouts**, **History** and **Exercises**. Light and dark follow the phone (my call).
 
 ### Colours
 
@@ -111,6 +111,11 @@ Bench press      Last time: 12 Dec
   - Core
 - Each shows the best set from the last time it was done, or "Not done yet". Best means the highest est. 1RM, or the most reps when no weight was used (my call).
 - Includes a built-in list of roughly 60 common exercises (my call). The owner can add their own, choosing a group and, where there is one, a subgroup. Own exercises can be renamed and archived; built-in ones can't (my call).
+
+### Workout history
+
+- Lists finished workouts with at least one saved set, newest first, with date, duration, and number of exercises and sets.
+- Tapping one shows every exercise done that day with its sets. Skipped exercises are left out. Sets can be corrected or deleted here. Tapping an exercise opens its own history.
 
 ### Exercise history
 

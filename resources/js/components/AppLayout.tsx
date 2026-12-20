@@ -9,12 +9,13 @@ type Props = {
 
 const tabs = [
     { href: '/', label: 'Workouts' },
+    { href: '/history', label: 'History' },
     { href: '/exercises', label: 'Exercises' },
 ];
 
 export function AppLayout({ title, action, children }: Props) {
     const { url } = usePage();
-    const current = url.startsWith('/exercises') ? '/exercises' : '/';
+    const current = tabs.find((tab) => tab.href !== '/' && url.startsWith(tab.href))?.href ?? '/';
 
     return (
         <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
