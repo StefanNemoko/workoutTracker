@@ -47,7 +47,7 @@ The owner first asked for free GCP hosting, then proposed the mini PC, which the
 
 Mockups are in `.superpowers/brainstorm/637-1797192459/content/`: `exercise-history.html` (option A was chosen), `main-screens-v3.html` (final colours), and the Exercises screen in `timer-and-exercises.html`. Ignore the per-set timer in that last file; it was rejected.
 
-Three bottom tabs: **Workouts**, **History** and **Exercises**. Light and dark follow the phone (my call).
+Four bottom tabs: **Workouts**, **History**, **Exercises** and **Food** (see `2026-12-20-food-tracking-design.md`). Light and dark follow the phone (my call).
 
 ### Colours
 

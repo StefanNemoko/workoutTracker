@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\ExerciseController;
+use App\Http\Controllers\FoodController;
+use App\Http\Controllers\FoodLogController;
 use App\Http\Controllers\HistoryController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\SessionController;
@@ -32,6 +34,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/history', [HistoryController::class, 'index']);
     Route::get('/history/{session}', [HistoryController::class, 'show']);
 
+    Route::get('/food', [FoodController::class, 'index']);
+    Route::get('/foods/barcode/{barcode}', [FoodController::class, 'lookup'])->middleware('throttle:60,1');
+    Route::post('/foods', [FoodController::class, 'store']);
+    Route::put('/foods/{food}', [FoodController::class, 'update']);
+    Route::put('/food-logs/{uuid}', [FoodLogController::class, 'update'])->whereUuid('uuid');
+    Route::delete('/food-logs/{uuid}', [FoodLogController::class, 'destroy'])->whereUuid('uuid');
 
     Route::get('/exercises', [ExerciseController::class, 'index']);
     Route::post('/exercises', [ExerciseController::class, 'store']);

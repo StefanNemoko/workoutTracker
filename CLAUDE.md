@@ -3,6 +3,7 @@
 A personal workout tracker: Laravel 13 + Inertia + React (TypeScript), SQLite, installed on a phone as a PWA and hosted on a home mini PC behind a Cloudflare Tunnel.
 
 - Design: `docs/superpowers/specs/2026-12-13-workout-tracker-design.md`
+- Food tracking: `docs/superpowers/specs/2026-12-20-food-tracking-design.md`
 - Plan: `docs/superpowers/plans/2026-12-13-workout-tracker.md`
 
 ## Running things

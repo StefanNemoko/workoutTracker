@@ -33,7 +33,9 @@
         "@dnd-kit/sortable": "^10.0.0",
         "@dnd-kit/utilities": "^3.2.2",
         "@inertiajs/react": "^3.11.0",
+        "barcode-detector": "^3.2.6",
         "react": "^19.3.1",
-        "react-dom": "^19.3.1"
+        "react-dom": "^19.3.1",
+        "zxing-wasm": "^3.1.9"
     }
 }

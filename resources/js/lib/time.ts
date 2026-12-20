@@ -38,3 +38,17 @@ export function formatDuration(startIso: string, endIso: string): string {
     const h = Math.floor(minutes / 60);
     return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
 }
+
+/** A calendar day on the phone as "2026-12-20", optionally moved by some days. */
+export function localDay(day: string | Date = new Date(), move = 0): string {
+    const date = typeof day === 'string' ? new Date(`${day}T12:00:00`) : new Date(day);
+    date.setDate(date.getDate() + move);
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
+
+/** "Today", "Yesterday" or "12 Dec" for a day like "2026-12-20". */
+export function formatDay(day: string, now: Date = new Date()): string {
+    if (day === localDay(now)) return 'Today';
+    if (day === localDay(localDay(now), -1)) return 'Yesterday';
+    return formatDate(`${day}T12:00:00`, now);
+}

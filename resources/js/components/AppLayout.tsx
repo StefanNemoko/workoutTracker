@@ -1,5 +1,6 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { localDay } from '@/lib/time';
 
 type Props = {
     title: string;
@@ -11,6 +12,7 @@ const tabs = [
     { href: '/', label: 'Workouts' },
     { href: '/history', label: 'History' },
     { href: '/exercises', label: 'Exercises' },
+    { href: '/food', label: 'Food' },
 ];
 
 export function AppLayout({ title, action, children }: Props) {
@@ -43,7 +45,7 @@ export function AppLayout({ title, action, children }: Props) {
                     {tabs.map((tab) => (
                         <Link
                             key={tab.href}
-                            href={tab.href}
+                            href={tab.href === '/food' ? `/food?date=${localDay()}` : tab.href}
                             aria-current={current === tab.href ? 'page' : undefined}
                             className={`flex-1 py-4 text-center text-sm ${
                                 current === tab.href ? 'font-bold text-text' : 'text-muted'
