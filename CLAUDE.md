@@ -7,7 +7,7 @@ A personal workout tracker: Laravel 13 + Inertia + React (TypeScript), SQLite, i
 
 ## Running things
 
-PHP runs only in Docker (the development PC has PHP 8.2; Laravel 13 needs 8.3+). Docker Desktop must be running. Node runs on the PC.
+PHP runs only in Docker (the development PC has PHP 8.2; Laravel 13 needs 8.3+). Docker Desktop must be running. The project lives in WSL (Ubuntu) at `~/code/workoutTracker`, not on a Windows drive: Docker reads files from a Windows drive about 20 times slower. Run git, npm and `bin/dev` from an Ubuntu terminal; Node is installed there with nvm.
 
 | What | Command |
 |---|---|
