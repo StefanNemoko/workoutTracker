@@ -15,6 +15,7 @@ storage/framework/sessions/*
 storage/framework/views/*
 storage/framework/testing
 storage/app/backups
+storage/app/private
 bootstrap/cache/*.php
 backups
 docs
