@@ -47,7 +47,7 @@ class FoodTest extends TestCase
 
         $this->getJson('/foods/barcode/'.self::KETCHUP)->assertOk()->assertJson([
             'food' => ['name' => 'Tomatenketchup', 'brand' => 'Heinz', 'kcal' => 102, 'protein' => 1.2, 'carbs' => 23.2, 'fat' => 0.1],
-            'grams' => 15,
+            'suggestedGrams' => 15,
         ]);
         $this->getJson('/foods/barcode/'.self::KETCHUP)->assertOk()->assertJsonPath('food.name', 'Tomatenketchup');
         Http::assertSentCount(1);
@@ -65,7 +65,7 @@ class FoodTest extends TestCase
         $this->fakeProduct(['product_name' => 'Mystery', 'nutriments' => ['energy-kcal_100g' => 4000]]);
 
         $this->getJson('/foods/barcode/'.self::KETCHUP)->assertOk()
-            ->assertJsonPath('food', null)->assertJsonPath('known.name', 'Mystery')->assertJsonPath('unavailable', false);
+            ->assertJsonPath('food', null)->assertJsonPath('incompleteProduct.name', 'Mystery')->assertJsonPath('lookupFailed', false);
         $this->assertSame(0, Food::count());
     }
 
@@ -73,10 +73,10 @@ class FoodTest extends TestCase
     {
         Http::fakeSequence()->push(['status' => 0], 404)->push('', 503)->pushFailedConnection();
 
-        $get = fn () => $this->getJson('/foods/barcode/'.self::KETCHUP)->assertOk()->assertJsonPath('food', null);
-        $get()->assertJsonPath('unavailable', false);
-        $get()->assertJsonPath('unavailable', true);
-        $get()->assertJsonPath('unavailable', true);
+        $lookUpKetchup = fn () => $this->getJson('/foods/barcode/'.self::KETCHUP)->assertOk()->assertJsonPath('food', null);
+        $lookUpKetchup()->assertJsonPath('lookupFailed', false);
+        $lookUpKetchup()->assertJsonPath('lookupFailed', true);
+        $lookUpKetchup()->assertJsonPath('lookupFailed', true);
     }
 
     #[DataProvider('badBarcodes')]
@@ -112,11 +112,11 @@ class FoodTest extends TestCase
     {
         $food = $this->ketchup();
         $uuid = (string) Str::uuid();
-        $save = fn (float $grams) => $this->putJson("/food-logs/{$uuid}", ['food_id' => $food->id, 'eaten_on' => '2026-12-20', 'grams' => $grams]);
+        $saveGrams = fn (float $grams) => $this->putJson("/food-logs/{$uuid}", ['food_id' => $food->id, 'eaten_on' => '2026-12-20', 'grams' => $grams]);
 
-        $save(30)->assertNoContent();
-        $save(42.5)->assertNoContent();
-        $save(0)->assertJsonValidationErrors('grams');
+        $saveGrams(30)->assertNoContent();
+        $saveGrams(42.5)->assertNoContent();
+        $saveGrams(0)->assertJsonValidationErrors('grams');
 
         $this->get('/food?date=2026-12-20')->assertOk()->assertInertia(fn ($page) => $page
             ->component('Food/Index')
@@ -125,7 +125,7 @@ class FoodTest extends TestCase
             ->where('entries.0.grams', 42.5)
             ->where('entries.0.food.name', 'Ketchup'));
         $this->get('/food?date=2026-12-19')->assertInertia(fn ($page) => $page->has('entries', 0));
-        $this->getJson('/foods/barcode/'.self::KETCHUP)->assertJsonPath('grams', 42.5);
+        $this->getJson('/foods/barcode/'.self::KETCHUP)->assertJsonPath('suggestedGrams', 42.5);
 
         $this->delete("/food-logs/{$uuid}")->assertNoContent();
         $this->assertSame(0, FoodLog::count());

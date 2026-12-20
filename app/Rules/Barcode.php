@@ -16,11 +16,11 @@ class Barcode implements ValidationRule
             return;
         }
 
-        $sum = 0;
+        $weightedDigitSum = 0;
         foreach (str_split(str_pad($value, 14, '0', STR_PAD_LEFT)) as $index => $digit) {
-            $sum += (int) $digit * ($index % 2 === 0 ? 3 : 1);
+            $weightedDigitSum += (int) $digit * ($index % 2 === 0 ? 3 : 1);
         }
-        if ($sum % 10 !== 0) {
+        if ($weightedDigitSum % 10 !== 0) {
             $fail("That barcode isn't right. Check the digits.");
         }
     }

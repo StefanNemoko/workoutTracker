@@ -4,10 +4,10 @@ import { nutrients, parseAmount, type Food, type FoodEntry } from '@/lib/food';
 import { formatDay } from '@/lib/time';
 import { BarcodeScanner } from './BarcodeScanner';
 import { Button } from './Button';
-import { FoodForm, type FoodValues } from './FoodForm';
+import { FoodForm, type PrefillValues } from './FoodForm';
 import { Sheet } from './Sheet';
 
-type Lookup = { barcode: string; food: Food | null; grams: number | null; known: FoodValues | null; unavailable: boolean };
+type BarcodeLookup = { barcode: string; food: Food | null; suggestedGrams: number | null; incompleteProduct: PrefillValues | null; lookupFailed: boolean };
 
 type Props = {
     date: string;
@@ -18,7 +18,7 @@ type Props = {
     onChanged: () => void;
 };
 
-function problem(error: unknown): string {
+function errorText(error: unknown): string {
     return error instanceof ApiError ? (error.kind === 'invalid' ? error.message : `${error.message} Try again.`) : 'Something went wrong.';
 }
 
@@ -28,51 +28,51 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
     const [uuid] = useState(() => entry?.uuid ?? crypto.randomUUID());
     const [food, setFood] = useState<Food | null>(entry?.food ?? null);
     const [grams, setGrams] = useState(entry ? String(entry.grams) : '');
-    const [missing, setMissing] = useState<Lookup | null>(null);
+    const [unknownProduct, setUnknownProduct] = useState<BarcodeLookup | null>(null);
     const [correcting, setCorrecting] = useState(false);
-    const [typed, setTyped] = useState('');
-    const [busy, setBusy] = useState(false);
+    const [typedBarcode, setTypedBarcode] = useState('');
+    const [requestPending, setRequestPending] = useState(false);
     const [message, setMessage] = useState('');
 
-    async function run(action: () => Promise<void>) {
-        setBusy(true);
+    async function runRequest(action: () => Promise<void>) {
+        setRequestPending(true);
         setMessage('');
         try {
             await action();
         } catch (error) {
-            setMessage(problem(error));
+            setMessage(errorText(error));
         } finally {
-            setBusy(false);
+            setRequestPending(false);
         }
     }
 
-    const lookup = (barcode: string) =>
-        run(async () => {
-            const result = await api<Lookup>('GET', `/foods/barcode/${encodeURIComponent(barcode)}`);
-            if (!result.food) return setMissing(result);
-            setFood(result.food);
-            setGrams(result.grams === null ? '' : String(result.grams));
+    const lookUpBarcode = (barcode: string) =>
+        runRequest(async () => {
+            const lookupResult = await api<BarcodeLookup>('GET', `/foods/barcode/${encodeURIComponent(barcode)}`);
+            if (!lookupResult.food) return setUnknownProduct(lookupResult);
+            setFood(lookupResult.food);
+            setGrams(lookupResult.suggestedGrams === null ? '' : String(lookupResult.suggestedGrams));
         });
 
     function save(event: FormEvent) {
         event.preventDefault();
-        const amount = parseAmount(grams, 9999);
-        if (!amount) return setMessage('Enter how many grams, like 150.');
-        run(async () => {
-            await api('PUT', `/food-logs/${uuid}`, { food_id: food!.id, eaten_on: date, grams: amount });
+        const parsedGrams = parseAmount(grams, 9999);
+        if (!parsedGrams) return setMessage('Enter how many grams, like 150.');
+        runRequest(async () => {
+            await api('PUT', `/food-logs/${uuid}`, { food_id: food!.id, eaten_on: date, grams: parsedGrams });
             onChanged();
             onClose();
         });
     }
 
     const remove = () =>
-        run(async () => {
+        runRequest(async () => {
             await api('DELETE', `/food-logs/${uuid}`);
             onChanged();
             onClose();
         });
 
-    const alert = message && (
+    const errorAlert = message && (
         <p role="alert" className="text-error">
             {message}
         </p>
@@ -95,7 +95,7 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
     }
 
     if (food) {
-        const eaten = nutrients([{ food, grams: parseAmount(grams, 9999) ?? 0 }]);
+        const eatenNutrients = nutrients([{ food, grams: parseAmount(grams, 9999) ?? 0 }]);
         return (
             <Sheet title={food.name} onClose={onClose}>
                 <form onSubmit={save} className="flex flex-col gap-4">
@@ -115,23 +115,23 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
                             inputMode="decimal"
                             autoFocus
                             value={grams}
-                            onChange={(e) => setGrams(e.target.value)}
-                            onFocus={(e) => e.target.select()}
+                            onChange={(event) => setGrams(event.target.value)}
+                            onFocus={(event) => event.target.select()}
                             className="h-12 rounded-lg border border-line bg-bg px-3"
                         />
                     </label>
                     <p aria-live="polite">
-                        <b className="text-2xl tabular-nums">{eaten.kcal} kcal</b>
+                        <b className="text-2xl tabular-nums">{eatenNutrients.kcal} kcal</b>
                         <span className="block text-sm text-muted">
-                            {eaten.protein} g protein · {eaten.carbs} g carbs · {eaten.fat} g fat
+                            {eatenNutrients.protein} g protein · {eatenNutrients.carbs} g carbs · {eatenNutrients.fat} g fat
                         </span>
                     </p>
-                    {alert}
-                    <Button type="submit" variant="primary" disabled={busy}>
-                        {entry ? 'Save' : `Add to ${formatDay(date).replace(/^[TY]/, (c) => c.toLowerCase())}`}
+                    {errorAlert}
+                    <Button type="submit" variant="primary" disabled={requestPending}>
+                        {entry ? 'Save' : `Add to ${formatDay(date).replace(/^[TY]/, (firstLetter) => firstLetter.toLowerCase())}`}
                     </Button>
                     {entry && (
-                        <Button variant="danger" disabled={busy} onClick={remove}>
+                        <Button variant="danger" disabled={requestPending} onClick={remove}>
                             Remove
                         </Button>
                     )}
@@ -140,14 +140,14 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
         );
     }
 
-    if (missing) {
+    if (unknownProduct) {
         return (
             <Sheet title="Add this product" onClose={onClose}>
                 <p className="mb-4">
-                    {missing.unavailable ? "Couldn't reach the product database." : missing.known ? 'Some values of this product are missing.' : "This product isn't known yet."}{' '}
+                    {unknownProduct.lookupFailed ? "Couldn't reach the product database." : unknownProduct.incompleteProduct ? 'Some values of this product are missing.' : "This product isn't known yet."}{' '}
                     Copy the values from the label once, and the next scan will find them.
                 </p>
-                <FoodForm barcode={missing.barcode} values={missing.known} onSaved={setFood} />
+                <FoodForm barcode={unknownProduct.barcode} prefillValues={unknownProduct.incompleteProduct} onSaved={setFood} />
             </Sheet>
         );
     }
@@ -155,13 +155,13 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
     return (
         <Sheet title="Scan a barcode" onClose={onClose}>
             <div className="flex flex-col gap-4">
-                {busy ? <p className="rounded-2xl bg-card p-4">Looking it up…</p> : !message && <BarcodeScanner onScan={lookup} />}
-                {alert}
-                {message && !busy && <Button onClick={() => setMessage('')}>Scan again</Button>}
+                {requestPending ? <p className="rounded-2xl bg-card p-4">Looking it up…</p> : !message && <BarcodeScanner onScan={lookUpBarcode} />}
+                {errorAlert}
+                {message && !requestPending && <Button onClick={() => setMessage('')}>Scan again</Button>}
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
-                        lookup(typed.replace(/\s/g, ''));
+                        lookUpBarcode(typedBarcode.replace(/\s/g, ''));
                     }}
                     className="flex items-end gap-2"
                 >
@@ -171,12 +171,12 @@ export function FoodSheet({ date, entry, onClose, onChanged }: Props) {
                             type="text"
                             inputMode="numeric"
                             required
-                            value={typed}
-                            onChange={(e) => setTyped(e.target.value)}
+                            value={typedBarcode}
+                            onChange={(event) => setTypedBarcode(event.target.value)}
                             className="h-11 w-full min-w-0 rounded-lg border border-line bg-bg px-3"
                         />
                     </label>
-                    <Button type="submit" disabled={busy} className="h-11">
+                    <Button type="submit" disabled={requestPending} className="h-11">
                         Look up
                     </Button>
                 </form>

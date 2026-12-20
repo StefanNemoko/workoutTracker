@@ -82,11 +82,11 @@ class ImportHevyTest extends TestCase
 
     public function test_running_again_only_adds_new_workouts(): void
     {
-        $old = $this->row('1 Dec 2026, 18:00', 'Squat (Barbell)', 'normal', '100', '5');
-        $this->write($old);
+        $firstWorkoutRow = $this->row('1 Dec 2026, 18:00', 'Squat (Barbell)', 'normal', '100', '5');
+        $this->write($firstWorkoutRow);
         $this->import()->assertSuccessful();
 
-        $this->write($this->row('3 Dec 2026, 18:00', 'Squat (Barbell)', 'normal', '105', '5'), $old);
+        $this->write($this->row('3 Dec 2026, 18:00', 'Squat (Barbell)', 'normal', '105', '5'), $firstWorkoutRow);
         $this->import()->expectsOutputToContain('Imported 1 workouts with 1 sets.')->assertSuccessful();
 
         $this->assertSame(2, WorkoutSession::count());
@@ -107,12 +107,12 @@ class ImportHevyTest extends TestCase
     public function test_dry_run_saves_nothing(): void
     {
         $this->write($this->row('1 Dec 2026, 18:00', 'Chest Fly (Machine)', 'normal', '50', '10'));
-        $count = Exercise::count();
+        $exerciseCountBefore = Exercise::count();
 
         $this->import(['--dry-run' => true])->expectsOutputToContain('Would import 1 workouts')->assertSuccessful();
 
         $this->assertSame(0, SetLog::count() + WorkoutSession::count() + Workout::withTrashed()->count());
-        $this->assertSame($count, Exercise::count());
+        $this->assertSame($exerciseCountBefore, Exercise::count());
     }
 
     public function test_an_unknown_exercise_stops_the_import(): void

@@ -27,66 +27,66 @@ class ImportHevy extends Command
     {
         try {
             $workouts = $this->read($this->argument('file') ?? storage_path('app/private/hevy.csv'));
-        } catch (RuntimeException $e) {
-            $this->error($e->getMessage());
+        } catch (RuntimeException $exception) {
+            $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        $known = WorkoutSession::pluck('started_at')->mapWithKeys(fn (Carbon $at) => [$at->getTimestamp() => true]);
-        $new = array_filter($workouts, fn (array $workout) => ! $known->has($workout['start']->getTimestamp()));
-        $empty = array_filter($new, fn (array $workout) => $workout['exercises'] === []);
-        $new = array_diff_key($new, $empty);
-        usort($new, fn (array $a, array $b) => $a['start'] <=> $b['start']);
+        $importedStartTimes = WorkoutSession::pluck('started_at')->mapWithKeys(fn (Carbon $startedAt) => [$startedAt->getTimestamp() => true]);
+        $newWorkouts = array_filter($workouts, fn (array $workout) => ! $importedStartTimes->has($workout['start']->getTimestamp()));
+        $workoutsWithoutSets = array_filter($newWorkouts, fn (array $workout) => $workout['exercises'] === []);
+        $newWorkouts = array_diff_key($newWorkouts, $workoutsWithoutSets);
+        usort($newWorkouts, fn (array $a, array $b) => $a['start'] <=> $b['start']);
 
         // Hevy name => our name, for everything about to be imported.
-        $names = [];
-        $sets = [];
-        foreach ($new as $workout) {
+        $appNameByHevyName = [];
+        $setCountByHevyName = [];
+        foreach ($newWorkouts as $workout) {
             foreach ($workout['exercises'] as $hevyName => $exerciseSets) {
-                $names[$hevyName] = config('hevy.exercises')[$hevyName] ?? $hevyName;
-                $sets[$hevyName] = ($sets[$hevyName] ?? 0) + count($exerciseSets);
+                $appNameByHevyName[$hevyName] = config('hevy.exercises')[$hevyName] ?? $hevyName;
+                $setCountByHevyName[$hevyName] = ($setCountByHevyName[$hevyName] ?? 0) + count($exerciseSets);
             }
         }
-        ksort($names);
+        ksort($appNameByHevyName);
 
-        $existing = Exercise::available()->get()->keyBy(fn (Exercise $exercise) => mb_strtolower($exercise->name));
-        $unknown = array_filter($names, fn (string $name) => ! $existing->has(mb_strtolower($name)) && ! isset(config('hevy.new')[$name]));
-        if ($unknown) {
+        $exercisesByLowercaseName = Exercise::available()->get()->keyBy(fn (Exercise $exercise) => mb_strtolower($exercise->name));
+        $unmappedExercises = array_filter($appNameByHevyName, fn (string $name) => ! $exercisesByLowercaseName->has(mb_strtolower($name)) && ! isset(config('hevy.new')[$name]));
+        if ($unmappedExercises) {
             $this->error('Nothing was imported. Add these exercises to config/hevy.php first:');
-            foreach (array_keys($unknown) as $hevyName) {
+            foreach (array_keys($unmappedExercises) as $hevyName) {
                 $this->line("  {$hevyName}");
             }
 
             return self::FAILURE;
         }
 
-        if ($names) {
+        if ($appNameByHevyName) {
             $this->table(['Hevy', 'Here', 'Sets'], array_map(fn (string $hevyName, string $name) => [
                 $hevyName,
-                $name.($existing->has(mb_strtolower($name)) ? '' : ' (new)'),
-                $sets[$hevyName],
-            ], array_keys($names), $names));
+                $name.($exercisesByLowercaseName->has(mb_strtolower($name)) ? '' : ' (new)'),
+                $setCountByHevyName[$hevyName],
+            ], array_keys($appNameByHevyName), $appNameByHevyName));
         }
-        foreach ($this->skippedSets as $reason => $count) {
-            $this->line("Sets left out, {$reason}: {$count}");
+        foreach ($this->skippedSets as $skipReason => $count) {
+            $this->line("Sets left out, {$skipReason}: {$count}");
         }
-        $this->line('Workouts already imported: '.(count($workouts) - count($new) - count($empty)));
-        if ($empty) {
-            $this->line('Workouts left out, no sets to import: '.count($empty));
+        $this->line('Workouts already imported: '.(count($workouts) - count($newWorkouts) - count($workoutsWithoutSets)));
+        if ($workoutsWithoutSets) {
+            $this->line('Workouts left out, no sets to import: '.count($workoutsWithoutSets));
         }
 
-        $total = count($new).' workouts with '.array_sum($sets).' sets';
+        $importSummary = count($newWorkouts).' workouts with '.array_sum($setCountByHevyName).' sets';
         if ($this->option('dry-run')) {
-            $this->info("Would import {$total}. Nothing was saved.");
+            $this->info("Would import {$importSummary}. Nothing was saved.");
 
             return self::SUCCESS;
         }
 
-        if ($new) {
-            DB::transaction(fn () => $this->save($new, $names, $existing->map->id->all()));
+        if ($newWorkouts) {
+            DB::transaction(fn () => $this->save($newWorkouts, $appNameByHevyName, $exercisesByLowercaseName->map->id->all()));
         }
-        $this->info("Imported {$total}.");
+        $this->info("Imported {$importSummary}.");
 
         return self::SUCCESS;
     }
@@ -98,58 +98,58 @@ class ImportHevy extends Command
      */
     private function read(string $path): array
     {
-        $handle = is_file($path) ? fopen($path, 'r') : false;
-        if (! $handle) {
+        $csv = is_file($path) ? fopen($path, 'r') : false;
+        if (! $csv) {
             throw new RuntimeException("Can't read {$path}.");
         }
 
         try {
-            $header = fgetcsv($handle, escape: '') ?: [];
-            $header = array_map(fn (?string $column) => trim((string) $column, "\u{FEFF}\" "), $header);
-            if ($missing = array_diff(self::COLUMNS, $header)) {
+            $columns = fgetcsv($csv, escape: '') ?: [];
+            $columns = array_map(fn (?string $columnName) => trim((string) $columnName, "\u{FEFF}\" "), $columns);
+            if ($missing = array_diff(self::COLUMNS, $columns)) {
                 throw new RuntimeException('This is not a Hevy export in kg. Missing columns: '.implode(', ', $missing).'.');
             }
 
             $workouts = [];
-            for ($number = 2; ($values = fgetcsv($handle, escape: '')) !== false; $number++) {
-                if ($values === [null]) {
+            for ($rowNumber = 2; ($cells = fgetcsv($csv, escape: '')) !== false; $rowNumber++) {
+                if ($cells === [null]) {
                     continue;
                 }
-                if (count($values) !== count($header)) {
-                    throw new RuntimeException("Row {$number} has the wrong number of columns.");
+                if (count($cells) !== count($columns)) {
+                    throw new RuntimeException("Row {$rowNumber} has the wrong number of columns.");
                 }
-                $row = array_combine($header, $values);
+                $row = array_combine($columns, $cells);
 
-                $key = $row['start_time'];
-                $workouts[$key] ??= [
+                $workoutKey = $row['start_time'];
+                $workouts[$workoutKey] ??= [
                     'title' => $row['title'],
-                    'start' => $this->time($row['start_time'], $number),
-                    'end' => $this->time($row['end_time'], $number),
+                    'start' => $this->time($row['start_time'], $rowNumber),
+                    'end' => $this->time($row['end_time'], $rowNumber),
                     'exercises' => [],
                 ];
 
-                $reason = match (true) {
+                $skipReason = match (true) {
                     $row['set_type'] === 'warmup' => 'warm-up',
                     $row['reps'] === '' || $row['reps'] === '0' => 'no reps',
                     default => null,
                 };
-                if ($reason) {
-                    $this->skippedSets[$reason] = ($this->skippedSets[$reason] ?? 0) + 1;
+                if ($skipReason) {
+                    $this->skippedSets[$skipReason] = ($this->skippedSets[$skipReason] ?? 0) + 1;
 
                     continue;
                 }
                 if (! ctype_digit($row['reps']) || ($row['weight_kg'] !== '' && ! is_numeric($row['weight_kg']))) {
-                    throw new RuntimeException("Row {$number} has an invalid weight or number of reps.");
+                    throw new RuntimeException("Row {$rowNumber} has an invalid weight or number of reps.");
                 }
 
                 $weight = round((float) $row['weight_kg'], 2);
-                $workouts[$key]['exercises'][$row['exercise_title']][] = [
+                $workouts[$workoutKey]['exercises'][$row['exercise_title']][] = [
                     'weight' => $weight > 0 ? $weight : null,
                     'reps' => (int) $row['reps'],
                 ];
             }
         } finally {
-            fclose($handle);
+            fclose($csv);
         }
 
         return $workouts;
@@ -166,13 +166,13 @@ class ImportHevy extends Command
 
     /**
      * @param  list<array{title: string, start: Carbon, end: Carbon, exercises: array<string, list<array{weight: ?float, reps: int}>>}>  $workouts
-     * @param  array<string, string>  $names  Hevy name => our name
-     * @param  array<string, int>  $ids  our name in lower case => exercise id
+     * @param  array<string, string>  $appNameByHevyName  Hevy name => our name
+     * @param  array<string, int>  $exerciseIdByLowercaseName  our name in lower case => exercise id
      */
-    private function save(array $workouts, array $names, array $ids): void
+    private function save(array $workouts, array $appNameByHevyName, array $exerciseIdByLowercaseName): void
     {
-        foreach ($names as $name) {
-            $ids[mb_strtolower($name)] ??= (function () use ($name) {
+        foreach ($appNameByHevyName as $name) {
+            $exerciseIdByLowercaseName[mb_strtolower($name)] ??= (function () use ($name) {
                 [$group, $subgroup] = config('hevy.new')[$name];
 
                 return Exercise::create(['name' => $name, 'muscle_group' => $group, 'subgroup' => $subgroup, 'is_custom' => true])->id;
@@ -180,33 +180,33 @@ class ImportHevy extends Command
         }
 
         // Every session belongs to a workout. A deleted one keeps these out of the list of workouts to start.
-        $parent = Workout::onlyTrashed()->firstWhere('name', 'Hevy import');
-        if (! $parent) {
-            $parent = Workout::create(['name' => 'Hevy import']);
-            $parent->delete();
+        $importWorkout = Workout::onlyTrashed()->firstWhere('name', 'Hevy import');
+        if (! $importWorkout) {
+            $importWorkout = Workout::create(['name' => 'Hevy import']);
+            $importWorkout->delete();
         }
 
         foreach ($workouts as $workout) {
             $session = WorkoutSession::create([
-                'workout_id' => $parent->id,
+                'workout_id' => $importWorkout->id,
                 'workout_name' => $workout['title'],
                 'started_at' => $workout['start'],
                 'finished_at' => $workout['end'],
             ]);
 
             // Two Hevy exercises can be the same one here; their sets are then joined.
-            $setsByExercise = [];
-            foreach ($workout['exercises'] as $hevyName => $sets) {
-                $id = $ids[mb_strtolower($names[$hevyName])];
-                $setsByExercise[$id] = [...$setsByExercise[$id] ?? [], ...$sets];
+            $setsByExerciseId = [];
+            foreach ($workout['exercises'] as $hevyName => $setCountByHevyName) {
+                $id = $exerciseIdByLowercaseName[mb_strtolower($appNameByHevyName[$hevyName])];
+                $setsByExerciseId[$id] = [...$setsByExerciseId[$id] ?? [], ...$setCountByHevyName];
             }
 
             $position = 0;
-            foreach ($setsByExercise as $exerciseId => $sets) {
+            foreach ($setsByExerciseId as $exerciseId => $setCountByHevyName) {
                 $session->exercises()
-                    ->create(['exercise_id' => $exerciseId, 'position' => $position++, 'target_sets' => count($sets)])
+                    ->create(['exercise_id' => $exerciseId, 'position' => $position++, 'target_sets' => count($setCountByHevyName)])
                     ->sets()
-                    ->createMany(array_map(fn (array $set, int $index) => [...$set, 'set_number' => $index + 1], $sets, array_keys($sets)));
+                    ->createMany(array_map(fn (array $set, int $index) => [...$set, 'set_number' => $index + 1], $setCountByHevyName, array_keys($setCountByHevyName)));
             }
         }
     }

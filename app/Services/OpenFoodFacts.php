@@ -34,29 +34,29 @@ class OpenFoodFacts
         }
 
         $nutriments = $product['nutriments'] ?? [];
-        $kcal = $this->number($nutriments['energy-kcal_100g'] ?? null, 900);
-        if ($kcal === null && ($kj = $this->number($nutriments['energy-kj_100g'] ?? null, 3766)) !== null) {
-            $kcal = round($kj / 4.184, 1);
+        $kcal = $this->numberUpTo($nutriments['energy-kcal_100g'] ?? null, 900);
+        if ($kcal === null && ($kilojoules = $this->numberUpTo($nutriments['energy-kj_100g'] ?? null, 3766)) !== null) {
+            $kcal = round($kilojoules / 4.184, 1);
         }
-        $unit = strtolower((string) ($product['serving_quantity_unit'] ?? 'g'));
+        $servingUnit = strtolower((string) ($product['serving_quantity_unit'] ?? 'g'));
 
         return [
-            'name' => $this->text($product['product_name_nl'] ?? null) ?? $this->text($product['product_name'] ?? null) ?? '',
-            'brand' => $this->text(explode(',', (string) ($product['brands'] ?? ''))[0]),
+            'name' => $this->cleanText($product['product_name_nl'] ?? null) ?? $this->cleanText($product['product_name'] ?? null) ?? '',
+            'brand' => $this->cleanText(explode(',', (string) ($product['brands'] ?? ''))[0]),
             'kcal' => $kcal,
-            'protein' => $this->number($nutriments['proteins_100g'] ?? null, 100),
-            'carbs' => $this->number($nutriments['carbohydrates_100g'] ?? null, 100),
-            'fat' => $this->number($nutriments['fat_100g'] ?? null, 100),
-            'serving' => in_array($unit, ['g', 'ml'], true) ? ($this->number($product['serving_quantity'] ?? null, 2000) ?: null) : null,
+            'protein' => $this->numberUpTo($nutriments['proteins_100g'] ?? null, 100),
+            'carbs' => $this->numberUpTo($nutriments['carbohydrates_100g'] ?? null, 100),
+            'fat' => $this->numberUpTo($nutriments['fat_100g'] ?? null, 100),
+            'serving' => in_array($servingUnit, ['g', 'ml'], true) ? ($this->numberUpTo($product['serving_quantity'] ?? null, 2000) ?: null) : null,
         ];
     }
 
-    private function number(mixed $value, float $max): ?float
+    private function numberUpTo(mixed $value, float $max): ?float
     {
         return is_numeric($value) && $value >= 0 && $value <= $max ? round((float) $value, 1) : null;
     }
 
-    private function text(mixed $value): ?string
+    private function cleanText(mixed $value): ?string
     {
         $text = is_string($value) ? trim($value) : '';
 

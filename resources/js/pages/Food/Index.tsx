@@ -9,15 +9,15 @@ import { formatDay, localDay } from '@/lib/time';
 type Props = { date: string; entries: FoodEntry[] };
 
 export default function FoodIndex({ date, entries }: Props) {
-    const [open, setOpen] = useState<FoodEntry | 'new' | null>(null);
-    const close = useCallback(() => setOpen(null), []);
-    const total = nutrients(entries);
+    const [sheetEntry, setSheetEntry] = useState<FoodEntry | 'new' | null>(null);
+    const closeSheet = useCallback(() => setSheetEntry(null), []);
+    const dayTotal = nutrients(entries);
 
     return (
         <AppLayout
             title="Food"
             action={
-                <Button variant="primary" onClick={() => setOpen('new')}>
+                <Button variant="primary" onClick={() => setSheetEntry('new')}>
                     Scan
                 </Button>
             }
@@ -37,9 +37,9 @@ export default function FoodIndex({ date, entries }: Props) {
             </nav>
 
             <div className="mb-4 rounded-2xl bg-card p-4">
-                <b className="text-3xl tabular-nums">{total.kcal} kcal</b>
+                <b className="text-3xl tabular-nums">{dayTotal.kcal} kcal</b>
                 <p className="text-sm text-muted">
-                    {total.protein} g protein · {total.carbs} g carbs · {total.fat} g fat
+                    {dayTotal.protein} g protein · {dayTotal.carbs} g carbs · {dayTotal.fat} g fat
                 </p>
             </div>
 
@@ -49,7 +49,7 @@ export default function FoodIndex({ date, entries }: Props) {
                 <ul className="flex flex-col gap-2">
                     {entries.map((entry) => (
                         <li key={entry.uuid}>
-                            <button type="button" onClick={() => setOpen(entry)} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-card p-3 text-left">
+                            <button type="button" onClick={() => setSheetEntry(entry)} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-card p-3 text-left">
                                 <span className="min-w-0">
                                     <span className="block truncate font-semibold">{entry.food.name}</span>
                                     <span className="text-sm text-muted">{entry.grams} g</span>
@@ -67,8 +67,8 @@ export default function FoodIndex({ date, entries }: Props) {
                 </a>
             </p>
 
-            {open && (
-                <FoodSheet date={date} entry={open === 'new' ? undefined : open} onClose={close} onChanged={() => router.reload({ only: ['entries'] })} />
+            {sheetEntry && (
+                <FoodSheet date={date} entry={sheetEntry === 'new' ? undefined : sheetEntry} onClose={closeSheet} onChanged={() => router.reload({ only: ['entries'] })} />
             )}
         </AppLayout>
     );

@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\FoodRequest;
 use App\Models\Food;
-use App\Models\FoodLog;
 use App\Rules\Barcode;
-use App\Services\OpenFoodFacts;
-use Illuminate\Http\Client\ConnectionException;
+use App\Services\FoodLogService;
+use App\Services\FoodService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,87 +16,34 @@ use Inertia\Response;
 
 class FoodController extends Controller
 {
-    public function index(Request $request): Response|RedirectResponse
+    public function __construct(private FoodService $foods) {}
+
+    /** One day; without a valid day, today. */
+    public function index(Request $request, FoodLogService $logs): Response|RedirectResponse
     {
-        $validator = Validator::make($request->only('date'), ['date' => ['required', 'date_format:Y-m-d']]);
-        if ($validator->fails()) {
+        $dateValidator = Validator::make($request->only('date'), ['date' => ['required', 'date_format:Y-m-d']]);
+        if ($dateValidator->fails()) {
             return redirect('/food?date='.now()->toDateString());
         }
-        $date = $validator->validated()['date'];
+        $date = $dateValidator->validated()['date'];
 
-        return Inertia::render('Food/Index', [
-            'date' => $date,
-            'entries' => FoodLog::with('food')->where('eaten_on', $date)->orderBy('id')->get()
-                ->map(fn (FoodLog $log) => ['uuid' => $log->uuid, 'grams' => $log->grams, 'food' => $log->food->toPayload()])
-                ->all(),
-        ]);
+        return Inertia::render('Food/Index', ['date' => $date, 'entries' => $logs->day($date)]);
     }
 
-    /**
-     * Finds a scanned product, first among saved foods, then on Open Food Facts, which is then saved here.
-     * Without a usable result, `food` is null and `known` holds what can be filled in already.
-     */
-    public function lookup(string $barcode, OpenFoodFacts $openFoodFacts): JsonResponse
+    public function lookup(string $barcode): JsonResponse
     {
         Validator::make(['barcode' => $barcode], ['barcode' => [new Barcode]])->validate();
-        $barcode = Barcode::normalize($barcode);
 
-        $food = Food::firstWhere('barcode', $barcode);
-        $known = null;
-        $unavailable = false;
-
-        if (! $food) {
-            try {
-                $known = $openFoodFacts->find($barcode);
-            } catch (ConnectionException) {
-                $unavailable = true;
-            }
-            if ($known && $known['name'] !== '' && $known['kcal'] !== null) {
-                $food = Food::createOrFirst(['barcode' => $barcode], $known);
-            }
-        }
-
-        return response()->json([
-            'barcode' => $barcode,
-            'food' => $food?->toPayload(),
-            'grams' => $food ? ($food->logs()->latest('id')->first()?->grams ?? $food->serving) : null,
-            'known' => $food ? null : $known,
-            'unavailable' => $unavailable,
-        ]);
+        return response()->json($this->foods->lookup($barcode));
     }
 
-    /** Saving the same barcode again updates that food, so retries are safe. */
-    public function store(Request $request): JsonResponse
+    public function store(FoodRequest $request): JsonResponse
     {
-        $data = $this->validated($request, ['barcode' => ['required', new Barcode]]);
-        $food = Food::updateOrCreate(['barcode' => Barcode::normalize($data['barcode'])], collect($data)->except('barcode')->all());
-
-        return response()->json($food->toPayload());
+        return response()->json($this->foods->save($request->validated()));
     }
 
-    public function update(Request $request, Food $food): JsonResponse
+    public function update(FoodRequest $request, Food $food): JsonResponse
     {
-        $food->update($this->validated($request));
-
-        return response()->json($food->toPayload());
-    }
-
-    /**
-     * @param  array<string, mixed>  $extra
-     * @return array<string, mixed>
-     */
-    private function validated(Request $request, array $extra = []): array
-    {
-        $part = ['nullable', 'numeric', 'between:0,100', 'decimal:0,1'];
-
-        return $request->validate([
-            ...$extra,
-            'name' => ['required', 'string', 'max:120'],
-            'brand' => ['nullable', 'string', 'max:120'],
-            'kcal' => ['required', 'numeric', 'between:0,900', 'decimal:0,1'],
-            'protein' => $part,
-            'carbs' => $part,
-            'fat' => $part,
-        ]);
+        return response()->json($this->foods->update($food, $request->validated()));
     }
 }

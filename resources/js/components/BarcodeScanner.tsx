@@ -14,70 +14,70 @@ async function createDetector() {
 
 /** Shows the back camera and reports the first barcode it reads. */
 export function BarcodeScanner({ onScan }: Props) {
-    const video = useRef<HTMLVideoElement>(null);
-    const report = useRef(onScan);
-    report.current = onScan;
-    const [problem, setProblem] = useState('');
+    const videoRef = useRef<HTMLVideoElement>(null);
+    const onScanRef = useRef(onScan);
+    onScanRef.current = onScan;
+    const [errorMessage, setErrorMessage] = useState('');
 
     useEffect(() => {
-        let stopped = false;
-        let stream: MediaStream | undefined;
-        let timer: number | undefined;
+        let unmounted = false;
+        let cameraStream: MediaStream | undefined;
+        let retryTimer: number | undefined;
 
         async function start() {
-            if (!navigator.mediaDevices) return setProblem('The camera only works over https. Type the barcode instead.');
+            if (!navigator.mediaDevices) return setErrorMessage('The camera only works over https. Type the barcode instead.');
             try {
-                stream = await navigator.mediaDevices.getUserMedia({
+                cameraStream = await navigator.mediaDevices.getUserMedia({
                     video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
                 });
             } catch (error) {
-                const denied = error instanceof DOMException && error.name === 'NotAllowedError';
-                if (!stopped) setProblem(denied ? 'Allow the camera to scan, or type the barcode.' : "Can't open the camera. Type the barcode instead.");
+                const cameraDenied = error instanceof DOMException && error.name === 'NotAllowedError';
+                if (!unmounted) setErrorMessage(cameraDenied ? 'Allow the camera to scan, or type the barcode.' : "Can't open the camera. Type the barcode instead.");
                 return;
             }
-            const element = video.current;
-            if (stopped || !element) return stream.getTracks().forEach((track) => track.stop());
+            const videoElement = videoRef.current;
+            if (unmounted || !videoElement) return cameraStream.getTracks().forEach((track) => track.stop());
 
             try {
-                element.srcObject = stream;
-                await element.play();
+                videoElement.srcObject = cameraStream;
+                await videoElement.play();
                 const detector = await createDetector();
-                const look = async () => {
-                    if (stopped) return;
-                    const [found] = element.readyState >= 2 ? await detector.detect(element) : [];
-                    if (stopped) return;
-                    if (found) return report.current(found.rawValue);
-                    timer = window.setTimeout(() => look().catch(fail), 120);
+                const detectBarcode = async () => {
+                    if (unmounted) return;
+                    const [detectedBarcode] = videoElement.readyState >= 2 ? await detector.detect(videoElement) : [];
+                    if (unmounted) return;
+                    if (detectedBarcode) return onScanRef.current(detectedBarcode.rawValue);
+                    retryTimer = window.setTimeout(() => detectBarcode().catch(showStartError), 120);
                 };
-                await look();
+                await detectBarcode();
             } catch {
-                fail();
+                showStartError();
             }
         }
 
-        function fail() {
-            if (!stopped) setProblem("The scanner didn't start. Type the barcode instead.");
+        function showStartError() {
+            if (!unmounted) setErrorMessage("The scanner didn't start. Type the barcode instead.");
         }
 
         start();
         return () => {
-            stopped = true;
-            window.clearTimeout(timer);
-            stream?.getTracks().forEach((track) => track.stop());
+            unmounted = true;
+            window.clearTimeout(retryTimer);
+            cameraStream?.getTracks().forEach((track) => track.stop());
         };
     }, []);
 
-    if (problem) {
+    if (errorMessage) {
         return (
             <p role="alert" className="rounded-2xl bg-card p-4">
-                {problem}
+                {errorMessage}
             </p>
         );
     }
 
     return (
         <div>
-            <video ref={video} playsInline muted aria-label="Camera" className="aspect-[4/3] w-full rounded-2xl bg-card object-cover" />
+            <video ref={videoRef} playsInline muted aria-label="Camera" className="aspect-[4/3] w-full rounded-2xl bg-card object-cover" />
             <p className="mt-2 text-center text-sm text-muted">Point the camera at the barcode</p>
         </div>
     );

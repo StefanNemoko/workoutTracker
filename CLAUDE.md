@@ -27,4 +27,6 @@ The dev database is `/data/dev.sqlite` in a Docker volume. Its path is set in `.
 - Weights in kg with up to two decimals, `null` for bodyweight. Times stored in UTC, shown in the phone's timezone.
 - No offline caching or service worker.
 - Colours only through the theme variables in `resources/css/app.css`.
+- Controllers only handle HTTP: validation in a Form Request (`app/Http/Requests`), logic and page data in a service (`app/Services`), then return the response.
+- Name variables after what they hold, e.g. `incompleteProduct` or `setCountByHevyName`, not `known`, `data`, `row` or single letters.
 - Saving a set uses `resources/js/lib/api.ts`, not Inertia visits, because overlapping visits cancel each other.

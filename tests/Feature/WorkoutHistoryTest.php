@@ -22,7 +22,7 @@ class WorkoutHistoryTest extends TestCase
     {
         $push = $this->makeWorkout('Push', ['Bench' => 3, 'Dip' => 3]);
         $pull = $this->makeWorkout('Pull', ['Pull-up' => 3]);
-        $older = $this->logSession($push, '2026-12-01 18:00', ['Bench' => [[80, 5], [80, 4]]]);
+        $olderSession = $this->logSession($push, '2026-12-01 18:00', ['Bench' => [[80, 5], [80, 4]]]);
         $this->logSession($pull, '2026-12-03 18:00', ['Pull-up' => [[null, 8]]]);
 
         $this->get('/history')->assertOk()->assertInertia(fn ($page) => $page
@@ -30,7 +30,7 @@ class WorkoutHistoryTest extends TestCase
             ->has('sessions', 2)
             ->where('sessions.0.workoutName', 'Pull')
             ->where('sessions.1', [
-                'id' => $older->id,
+                'id' => $olderSession->id,
                 'workoutName' => 'Push',
                 'startedAt' => '2026-12-01T17:00:00+00:00',
                 'finishedAt' => '2026-12-01T18:00:00+00:00',
@@ -43,11 +43,11 @@ class WorkoutHistoryTest extends TestCase
     {
         $push = $this->makeWorkout('Push', ['Bench' => 3]);
         $this->logSession($push, '2026-12-01 18:00', ['Bench' => []]);
-        $active = app(SessionService::class)->start($push);
-        $this->putJson("/session-exercises/{$active->exercises[0]->id}/sets/1", ['weight' => 90, 'reps' => 3])->assertSuccessful();
+        $activeSession = app(SessionService::class)->start($push);
+        $this->putJson("/session-exercises/{$activeSession->exercises[0]->id}/sets/1", ['weight' => 90, 'reps' => 3])->assertSuccessful();
 
         $this->get('/history')->assertInertia(fn ($page) => $page->has('sessions', 0));
-        $this->get("/history/{$active->id}")->assertNotFound();
+        $this->get("/history/{$activeSession->id}")->assertNotFound();
     }
 
     public function test_shows_the_exercises_done_in_order_even_after_deleting_the_workout(): void

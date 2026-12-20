@@ -2,31 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\FoodLog;
-use Illuminate\Http\Request;
+use App\Http\Requests\FoodLogRequest;
+use App\Services\FoodLogService;
 use Illuminate\Http\Response;
 
 class FoodLogController extends Controller
 {
-    /**
-     * Saves what was eaten. The phone picks the id, so saving again updates it and retries are safe.
-     */
-    public function update(Request $request, string $uuid): Response
-    {
-        $data = $request->validate([
-            'food_id' => ['required', 'integer', 'exists:foods,id'],
-            'eaten_on' => ['required', 'date_format:Y-m-d'],
-            'grams' => ['required', 'numeric', 'min:0.1', 'max:9999', 'decimal:0,1'],
-        ]);
+    public function __construct(private FoodLogService $logs) {}
 
-        FoodLog::updateOrCreate(['uuid' => $uuid], $data);
+    public function update(FoodLogRequest $request, string $uuid): Response
+    {
+        $this->logs->save($uuid, $request->validated());
 
         return response()->noContent();
     }
 
     public function destroy(string $uuid): Response
     {
-        FoodLog::where('uuid', $uuid)->delete();
+        $this->logs->delete($uuid);
 
         return response()->noContent();
     }

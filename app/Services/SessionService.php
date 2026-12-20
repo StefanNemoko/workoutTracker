@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\SessionExercise;
 use App\Models\SetLog;
 use App\Models\Workout;
 use App\Models\WorkoutSession;
@@ -13,6 +14,8 @@ class SessionService
 {
     /** A workout left this long after its last set (or start) is probably a forgotten Finish. */
     public const STALE_AFTER_HOURS = 4;
+
+    public function __construct(private LastPerformance $lastPerformance) {}
 
     public function active(): ?WorkoutSession
     {
@@ -36,11 +39,11 @@ class SessionService
                     'started_at' => now(),
                 ]);
 
-                foreach ($workout->exercises as $position => $row) {
+                foreach ($workout->exercises as $position => $workoutExercise) {
                     $session->exercises()->create([
-                        'exercise_id' => $row->exercise_id,
+                        'exercise_id' => $workoutExercise->exercise_id,
                         'position' => $position,
-                        'target_sets' => $row->target_sets,
+                        'target_sets' => $workoutExercise->target_sets,
                     ]);
                 }
 
@@ -87,5 +90,59 @@ class SessionService
         $value = SetLog::whereIn('session_exercise_id', $session->exercises()->select('id'))->max('created_at');
 
         return $value ? Carbon::parse($value) : null;
+    }
+
+    /**
+     * The workout in progress with its exercises, saved sets, and what was done last time on each.
+     *
+     * @return array{session: array<string, mixed>, exercises: list<array<string, mixed>>}
+     */
+    public function details(WorkoutSession $session): array
+    {
+        $session->load(['exercises.exercise', 'exercises.sets']);
+        $lastPerformanceByExerciseId = $this->lastPerformance->for($session->exercises->pluck('exercise_id')->all());
+        $lastSetAt = $this->lastSetAt($session);
+
+        return [
+            'session' => [
+                'id' => $session->id,
+                'workoutName' => $session->workout_name,
+                'startedAt' => $session->started_at->toIso8601String(),
+                'stale' => $this->isStale($session),
+                'lastSetAt' => $lastSetAt?->toIso8601String(),
+            ],
+            'exercises' => $session->exercises->map(function (SessionExercise $sessionExercise) use ($lastPerformanceByExerciseId, $session) {
+                $lastTime = $lastPerformanceByExerciseId[$sessionExercise->exercise_id] ?? null;
+
+                return [
+                    'id' => $sessionExercise->id,
+                    'exerciseId' => $sessionExercise->exercise_id,
+                    'name' => $sessionExercise->exercise->name,
+                    'targetSets' => $sessionExercise->target_sets,
+                    'sets' => $sessionExercise->sets->map->toValue()->all(),
+                    'last' => $lastTime ? [
+                        'date' => $lastTime['date']->toIso8601String(),
+                        // Only named when it was a different workout.
+                        'workoutName' => $lastTime['workoutId'] === $session->workout_id ? null : $lastTime['workoutName'],
+                        'sets' => $lastTime['sets'],
+                    ] : null,
+                ];
+            })->all(),
+        ];
+    }
+
+    /**
+     * The workout in progress, for the banner on the home page.
+     *
+     * @return array{workoutName: string, startedAt: string}|null
+     */
+    public function activeSummary(): ?array
+    {
+        $active = $this->active();
+
+        return $active ? [
+            'workoutName' => $active->workout_name,
+            'startedAt' => $active->started_at->toIso8601String(),
+        ] : null;
     }
 }
