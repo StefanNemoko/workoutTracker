@@ -22,10 +22,10 @@ class ExerciseTest extends TestCase
     public function test_seeder_covers_every_group_and_can_run_twice(): void
     {
         $this->seed(ExerciseSeeder::class);
-        $count = Exercise::count();
+        $seededExerciseCount = Exercise::count();
 
-        $this->assertGreaterThanOrEqual(55, $count);
-        $this->assertLessThanOrEqual(70, $count);
+        $this->assertGreaterThanOrEqual(55, $seededExerciseCount);
+        $this->assertLessThanOrEqual(70, $seededExerciseCount);
         $this->assertSame(0, Exercise::where('is_custom', true)->count());
         foreach (MuscleGroup::cases() as $group) {
             $this->assertTrue(Exercise::where('muscle_group', $group)->exists(), $group->value);
@@ -38,7 +38,7 @@ class ExerciseTest extends TestCase
         }
 
         $this->seed(ExerciseSeeder::class);
-        $this->assertSame($count, Exercise::count());
+        $this->assertSame($seededExerciseCount, Exercise::count());
     }
 
     public function test_index_lists_available_exercises(): void

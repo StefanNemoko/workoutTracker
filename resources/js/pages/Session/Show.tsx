@@ -12,19 +12,20 @@ type Exercise = SessionProps['exercises'][number];
 type Dialog = 'unsaved' | 'empty' | 'discard' | 'stale' | null;
 
 /** Prefill: last time's same set, else the row above, else blank. Saved values win. */
-function initialValues(exercise: Exercise, saved: SetValue[], count: number) {
-    const values: { weight: string; reps: string }[] = [];
-    for (let n = 1; n <= count; n++) {
-        const source = saved.find((s) => s.number === n) ?? exercise.last?.sets.find((s) => s.number === n);
-        values.push(source ? { weight: formatWeight(source.weight), reps: String(source.reps) } : (values[n - 2] ?? { weight: '', reps: '' }));
+function initialValues(exercise: Exercise, savedSets: SetValue[], setCount: number) {
+    const prefills: { weight: string; reps: string }[] = [];
+    for (let setNumber = 1; setNumber <= setCount; setNumber++) {
+        const source =
+            savedSets.find((savedSet) => savedSet.number === setNumber) ?? exercise.last?.sets.find((lastSet) => lastSet.number === setNumber);
+        prefills.push(source ? { weight: formatWeight(source.weight), reps: String(source.reps) } : (prefills[setNumber - 2] ?? { weight: '', reps: '' }));
     }
-    return values;
+    return prefills;
 }
 
 export default function SessionShow({ session, exercises }: SessionProps) {
-    const [added, setAdded] = useState<Record<number, number>>({});
+    const [addedSetCounts, setAddedSetCounts] = useState<Record<number, number>>({});
     const [savedSets, setSavedSets] = useState<Record<number, SetValue[]>>(() =>
-        Object.fromEntries(exercises.map((e) => [e.id, e.sets])),
+        Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.sets])),
     );
     const [dirtyRows, setDirtyRows] = useState<Set<string>>(new Set());
     const [dialog, setDialog] = useState<Dialog>(session.stale ? 'stale' : null);
@@ -35,7 +36,7 @@ export default function SessionShow({ session, exercises }: SessionProps) {
     }, [session.stale]);
 
     // Fresh props (after returning to the app) replace what is known to be saved.
-    useEffect(() => setSavedSets(Object.fromEntries(exercises.map((e) => [e.id, e.sets]))), [exercises]);
+    useEffect(() => setSavedSets(Object.fromEntries(exercises.map((exercise) => [exercise.id, exercise.sets]))), [exercises]);
 
     // Reload when the app comes back into view: the phone may have slept or another tab saved sets.
     useEffect(() => {
@@ -44,21 +45,21 @@ export default function SessionShow({ session, exercises }: SessionProps) {
         return () => document.removeEventListener('visibilitychange', onVisible);
     }, []);
 
-    const markDirty = useCallback((key: string, dirty: boolean) => {
+    const markDirty = useCallback((rowKey: string, dirty: boolean) => {
         setDirtyRows((current) => {
-            if (current.has(key) === dirty) return current;
-            const next = new Set(current);
-            if (dirty) next.add(key);
-            else next.delete(key);
-            return next;
+            if (current.has(rowKey) === dirty) return current;
+            const updatedRows = new Set(current);
+            if (dirty) updatedRows.add(rowKey);
+            else updatedRows.delete(rowKey);
+            return updatedRows;
         });
     }, []);
 
-    const savedCount = Object.values(savedSets).reduce((sum, sets) => sum + sets.length, 0);
+    const savedSetCount = Object.values(savedSets).reduce((total, exerciseSets) => total + exerciseSets.length, 0);
 
     function finish() {
         if (dirtyRows.size > 0) return setDialog('unsaved');
-        if (savedCount === 0) return setDialog('empty');
+        if (savedSetCount === 0) return setDialog('empty');
         router.post('/session/finish', {});
     }
 
@@ -80,9 +81,9 @@ export default function SessionShow({ session, exercises }: SessionProps) {
 
             <div className="flex flex-col gap-3">
                 {exercises.map((exercise) => {
-                    const saved = savedSets[exercise.id] ?? [];
-                    const count = Math.max(exercise.targetSets, ...saved.map((s) => s.number), 0) + (added[exercise.id] ?? 0);
-                    const initials = initialValues(exercise, saved, count);
+                    const exerciseSavedSets = savedSets[exercise.id] ?? [];
+                    const setCount = Math.max(exercise.targetSets, ...exerciseSavedSets.map((savedSet) => savedSet.number), 0) + (addedSetCounts[exercise.id] ?? 0);
+                    const prefills = initialValues(exercise, exerciseSavedSets, setCount);
 
                     return (
                         <section key={exercise.id} className="rounded-2xl bg-card p-3">
@@ -104,39 +105,39 @@ export default function SessionShow({ session, exercises }: SessionProps) {
                                 <span />
                             </div>
                             <ul className="flex flex-col gap-1">
-                                {initials.map((initial, index) => {
+                                {prefills.map((prefill, index) => {
                                     const number = index + 1;
-                                    const key = `${exercise.id}-${number}`;
+                                    const rowKey = `${exercise.id}-${number}`;
                                     return (
                                         <SetRow
-                                            key={key}
+                                            key={rowKey}
                                             sessionExerciseId={exercise.id}
                                             number={number}
                                             exerciseName={exercise.name}
-                                            last={exercise.last?.sets.find((s) => s.number === number) ?? null}
-                                            initial={initial}
-                                            saved={saved.find((s) => s.number === number) ?? null}
+                                            last={exercise.last?.sets.find((lastSet) => lastSet.number === number) ?? null}
+                                            initial={prefill}
+                                            saved={exerciseSavedSets.find((savedSet) => savedSet.number === number) ?? null}
                                             onSaved={(set) =>
                                                 setSavedSets((current) => ({
                                                     ...current,
-                                                    [exercise.id]: [...(current[exercise.id] ?? []).filter((s) => s.number !== set.number), set],
+                                                    [exercise.id]: [...(current[exercise.id] ?? []).filter((savedSet) => savedSet.number !== set.number), set],
                                                 }))
                                             }
-                                            onDeleted={(n) =>
+                                            onDeleted={(deletedNumber) =>
                                                 setSavedSets((current) => ({
                                                     ...current,
-                                                    [exercise.id]: (current[exercise.id] ?? []).filter((s) => s.number !== n),
+                                                    [exercise.id]: (current[exercise.id] ?? []).filter((savedSet) => savedSet.number !== deletedNumber),
                                                 }))
                                             }
-                                            onDirtyChange={(n, dirty) => markDirty(`${exercise.id}-${n}`, dirty)}
+                                            onDirtyChange={(setNumber, dirty) => markDirty(`${exercise.id}-${setNumber}`, dirty)}
                                         />
                                     );
                                 })}
                             </ul>
                             <Button
                                 className="mt-2 w-full"
-                                disabled={count >= 50}
-                                onClick={() => setAdded((current) => ({ ...current, [exercise.id]: (current[exercise.id] ?? 0) + 1 }))}
+                                disabled={setCount >= 50}
+                                onClick={() => setAddedSetCounts((current) => ({ ...current, [exercise.id]: (current[exercise.id] ?? 0) + 1 }))}
                             >
                                 + Add set
                             </Button>
@@ -160,7 +161,7 @@ export default function SessionShow({ session, exercises }: SessionProps) {
                 onCancel={() => setDialog(null)}
                 onConfirm={() => {
                     setDialog(null);
-                    if (savedCount === 0) setDialog('empty');
+                    if (savedSetCount === 0) setDialog('empty');
                     else router.post('/session/finish', {});
                 }}
             />

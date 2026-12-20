@@ -30,15 +30,15 @@ export default function ExerciseShow({ exercise, metrics, sessions }: Props) {
 
             {sessions.length > 0 && metrics.length > 1 && (
                 <div role="group" aria-label="Graph" className="mt-3 flex gap-1 rounded-xl bg-card p-1">
-                    {metrics.map((m) => (
+                    {metrics.map((metricOption) => (
                         <button
-                            key={m}
+                            key={metricOption}
                             type="button"
-                            aria-pressed={shown === m}
-                            onClick={() => setMetric(m)}
-                            className={`min-h-9 flex-1 rounded-lg text-sm ${shown === m ? 'bg-bg font-semibold text-text' : 'text-muted'}`}
+                            aria-pressed={shown === metricOption}
+                            onClick={() => setMetric(metricOption)}
+                            className={`min-h-9 flex-1 rounded-lg text-sm ${shown === metricOption ? 'bg-bg font-semibold text-text' : 'text-muted'}`}
                         >
-                            {labels[m]}
+                            {labels[metricOption]}
                         </button>
                     ))}
                 </div>

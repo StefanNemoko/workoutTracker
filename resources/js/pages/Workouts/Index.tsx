@@ -14,7 +14,7 @@ type Props = {
 export default function WorkoutsIndex({ workouts, active }: Props) {
     const [starting, setStarting] = useState<number | null>(null);
 
-    function start(workout: WorkoutSummary) {
+    function startWorkout(workout: WorkoutSummary) {
         router.post(`/workouts/${workout.id}/start`, {}, {
             onStart: () => setStarting(workout.id),
             onFinish: () => setStarting(null),
@@ -64,7 +64,7 @@ export default function WorkoutsIndex({ workouts, active }: Props) {
                                 </span>
                             </Link>
                             {!active && (
-                                <Button variant="primary" disabled={starting !== null} onClick={() => start(workout)}>
+                                <Button variant="primary" disabled={starting !== null} onClick={() => startWorkout(workout)}>
                                     Start
                                 </Button>
                             )}

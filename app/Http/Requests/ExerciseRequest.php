@@ -34,9 +34,9 @@ class ExerciseRequest extends FormRequest
         $ignore = $this->route('exercise')?->id;
 
         return [
-            'name' => ['required', 'string', 'max:80', function (string $attribute, string $value, Closure $fail) use ($ignore) {
+            'name' => ['required', 'string', 'max:80', function (string $attribute, string $exerciseName, Closure $fail) use ($ignore) {
                 $taken = Exercise::available()
-                    ->whereRaw('lower(name) = ?', [mb_strtolower($value)])
+                    ->whereRaw('lower(name) = ?', [mb_strtolower($exerciseName)])
                     ->when($ignore, fn ($query) => $query->whereKeyNot($ignore))
                     ->exists();
                 if ($taken) {

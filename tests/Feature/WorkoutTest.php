@@ -22,16 +22,16 @@ class WorkoutTest extends TestCase
 
     private function exercisesOf(Workout $workout): array
     {
-        return $workout->fresh()->exercises->map(fn ($e) => [$e->exercise_id, $e->target_sets])->all();
+        return $workout->fresh()->exercises->map(fn ($workoutExercise) => [$workoutExercise->exercise_id, $workoutExercise->target_sets])->all();
     }
 
     public function test_saves_exercises_in_the_given_order(): void
     {
-        [$a, $b] = Exercise::factory()->count(2)->create();
+        [$firstExercise, $secondExercise] = Exercise::factory()->count(2)->create();
         $this->post('/workouts', ['name' => 'Push day', 'exercises' => [
-            ['exercise_id' => $b->id, 'target_sets' => 3], ['exercise_id' => $a->id, 'target_sets' => 5],
+            ['exercise_id' => $secondExercise->id, 'target_sets' => 3], ['exercise_id' => $firstExercise->id, 'target_sets' => 5],
         ]])->assertRedirect('/');
-        $this->assertSame([[$b->id, 3], [$a->id, 5]], $this->exercisesOf(Workout::sole()));
+        $this->assertSame([[$secondExercise->id, 3], [$firstExercise->id, 5]], $this->exercisesOf(Workout::sole()));
     }
 
     public function test_updating_replaces_reorders_and_removes_exercises(): void
@@ -78,9 +78,9 @@ class WorkoutTest extends TestCase
 
     public function test_archived_exercise_is_rejected_for_a_new_workout(): void
     {
-        $old = Exercise::factory()->create(['is_custom' => true, 'archived_at' => now()]);
+        $archivedExercise = Exercise::factory()->create(['is_custom' => true, 'archived_at' => now()]);
 
-        $this->post('/workouts', ['name' => 'Push', 'exercises' => [['exercise_id' => $old->id, 'target_sets' => 3]]])
+        $this->post('/workouts', ['name' => 'Push', 'exercises' => [['exercise_id' => $archivedExercise->id, 'target_sets' => 3]]])
             ->assertSessionHasErrors('exercises.0.exercise_id');
     }
 

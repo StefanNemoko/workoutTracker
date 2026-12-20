@@ -44,14 +44,14 @@ class LoginTest extends TestCase
     public function test_sixth_wrong_attempt_is_blocked_per_visitor(): void
     {
         User::factory()->create(['email' => 'me@example.com', 'password' => 'correct-horse-battery']);
-        $try = fn (string $ip, string $password) => $this->withHeader('X-Forwarded-For', $ip)
+        $attemptLogin = fn (string $visitorIp, string $password) => $this->withHeader('X-Forwarded-For', $visitorIp)
             ->post('/login', ['email' => 'me@example.com', 'password' => $password]);
-        foreach (range(1, 5) as $i) {
-            $try('203.0.113.1', 'wrong');
+        foreach (range(1, 5) as $attemptNumber) {
+            $attemptLogin('203.0.113.1', 'wrong');
         }
-        $try('203.0.113.1', 'correct-horse-battery')->assertSessionHasErrors('email');
+        $attemptLogin('203.0.113.1', 'correct-horse-battery')->assertSessionHasErrors('email');
         $this->assertGuest();
-        $try('203.0.113.2', 'correct-horse-battery')->assertRedirect('/');
+        $attemptLogin('203.0.113.2', 'correct-horse-battery')->assertRedirect('/');
     }
 
     public function test_logout_ends_the_session(): void

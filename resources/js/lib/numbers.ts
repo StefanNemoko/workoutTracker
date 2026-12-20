@@ -8,20 +8,20 @@ const MAX_REPS = 999;
  * Returns null for bodyweight (empty or 0) and undefined when the text isn't a valid weight.
  */
 export function parseWeight(text: string): number | null | undefined {
-    const clean = text.trim().replace(',', '.');
-    if (clean === '') return null;
-    if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(clean)) return undefined;
-    const value = Number(clean);
-    if (value > MAX_WEIGHT) return undefined;
-    return value === 0 ? null : value;
+    const cleanText = text.trim().replace(',', '.');
+    if (cleanText === '') return null;
+    if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(cleanText)) return undefined;
+    const weight = Number(cleanText);
+    if (weight > MAX_WEIGHT) return undefined;
+    return weight === 0 ? null : weight;
 }
 
 /** Reads typed reps: a whole number from 1. Undefined when invalid. */
 export function parseReps(text: string): number | undefined {
-    const clean = text.trim();
-    if (!/^\d+$/.test(clean)) return undefined;
-    const value = Number(clean);
-    return value >= 1 && value <= MAX_REPS ? value : undefined;
+    const cleanText = text.trim();
+    if (!/^\d+$/.test(cleanText)) return undefined;
+    const reps = Number(cleanText);
+    return reps >= 1 && reps <= MAX_REPS ? reps : undefined;
 }
 
 export function formatWeight(weight: number | null): string {

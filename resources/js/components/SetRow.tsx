@@ -36,9 +36,9 @@ function sameValues(weight: string, reps: string, set: SetValue) {
 
 export function SetRow({ sessionExerciseId, number, exerciseName, last, initial, saved: savedProp, onSaved, onDeleted, onDirtyChange }: Props) {
     const [saved, setSaved] = useState<SetValue | null>(savedProp);
-    const start = saved ? asText(saved) : initial;
-    const [weight, setWeight] = useState(start.weight);
-    const [reps, setReps] = useState(start.reps);
+    const initialText = saved ? asText(saved) : initial;
+    const [weight, setWeight] = useState(initialText.weight);
+    const [reps, setReps] = useState(initialText.reps);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState<Message | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
@@ -84,15 +84,15 @@ export function SetRow({ sessionExerciseId, number, exerciseName, last, initial,
         setSaving(true);
         setMessage(null);
         try {
-            const result = await api<SetValue>('PUT', `/session-exercises/${sessionExerciseId}/sets/${number}`, {
+            const savedSet = await api<SetValue>('PUT', `/session-exercises/${sessionExerciseId}/sets/${number}`, {
                 weight: parsedWeight,
                 reps: parsedReps,
             });
-            setWeight(formatWeight(result.weight));
-            setReps(String(result.reps));
-            setSaved(result);
+            setWeight(formatWeight(savedSet.weight));
+            setReps(String(savedSet.reps));
+            setSaved(savedSet);
             setTouched(false);
-            onSaved(result);
+            onSaved(savedSet);
         } catch (error) {
             const kind = error instanceof ApiError ? error.kind : 'server';
             setMessage({ text: messages[kind], login: kind === 'login' });
@@ -127,8 +127,8 @@ export function SetRow({ sessionExerciseId, number, exerciseName, last, initial,
                     inputMode="decimal"
                     aria-label={`${label}, kg`}
                     value={weight}
-                    onChange={(e) => {
-                        setWeight(e.target.value);
+                    onChange={(event) => {
+                        setWeight(event.target.value);
                         setTouched(true);
                     }}
                     className="h-10 w-full min-w-0 rounded-lg border border-line bg-bg text-center"
@@ -138,8 +138,8 @@ export function SetRow({ sessionExerciseId, number, exerciseName, last, initial,
                     inputMode="numeric"
                     aria-label={`${label}, reps`}
                     value={reps}
-                    onChange={(e) => {
-                        setReps(e.target.value);
+                    onChange={(event) => {
+                        setReps(event.target.value);
                         setTouched(true);
                     }}
                     className="h-10 w-full min-w-0 rounded-lg border border-line bg-bg text-center"

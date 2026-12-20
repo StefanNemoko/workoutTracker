@@ -87,9 +87,9 @@ class SessionService
     /** When the most recently added set was first saved; corrections don't move it. */
     public function lastSetAt(WorkoutSession $session): ?Carbon
     {
-        $value = SetLog::whereIn('session_exercise_id', $session->exercises()->select('id'))->max('created_at');
+        $latestSavedAt = SetLog::whereIn('session_exercise_id', $session->exercises()->select('id'))->max('created_at');
 
-        return $value ? Carbon::parse($value) : null;
+        return $latestSavedAt ? Carbon::parse($latestSavedAt) : null;
     }
 
     /**

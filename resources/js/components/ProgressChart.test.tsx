@@ -6,7 +6,7 @@ function session(id: number, finishedAt: string, sets: [number | null, number][]
     return {
         id,
         finishedAt,
-        sets: sets.map(([weight, reps], i) => ({ number: i + 1, weight, reps })),
+        sets: sets.map(([weight, reps], index) => ({ number: index + 1, weight, reps })),
         point: { oneRepMax, weight: sets[0][0], volume: null, reps: sets[0][1] },
     };
 }

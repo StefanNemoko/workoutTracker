@@ -1,24 +1,24 @@
 import { groupExercises } from './exercises';
 import type { Exercise } from '@/types';
 
-function ex(name: string, muscleGroup: string, subgroup: string | null): Exercise {
+function makeExercise(name: string, muscleGroup: string, subgroup: string | null): Exercise {
     return { id: name.length, name, muscleGroup, subgroup, isCustom: false, best: null };
 }
 
-const items = [ex('Barbell curl', 'arms', 'Biceps'), ex('Squat', 'legs', 'Quads'), ex('Bench press', 'chest', null)];
+const exercises = [makeExercise('Barbell curl', 'arms', 'Biceps'), makeExercise('Squat', 'legs', 'Quads'), makeExercise('Bench press', 'chest', null)];
 
 it('keeps the fixed group order', () =>
-    expect(groupExercises(items, '', null).map((g) => g.group)).toEqual(['chest', 'arms', 'legs']));
+    expect(groupExercises(exercises, '', null).map((exerciseGroup) => exerciseGroup.group)).toEqual(['chest', 'arms', 'legs']));
 
 it('searches without case and hides empty groups', () =>
-    expect(groupExercises(items, 'CURL', null).map((g) => g.group)).toEqual(['arms']));
+    expect(groupExercises(exercises, 'CURL', null).map((exerciseGroup) => exerciseGroup.group)).toEqual(['arms']));
 
 it('filters by group', () =>
-    expect(groupExercises(items, '', 'legs')[0].subgroups[0].items[0].name).toBe('Squat'));
+    expect(groupExercises(exercises, '', 'legs')[0].subgroups[0].exercises[0].name).toBe('Squat'));
 
 it('orders subgroups as defined and names alphabetically', () => {
-    const arms = [ex('Skull crusher', 'arms', 'Triceps'), ex('Hammer curl', 'arms', 'Biceps'), ex('Barbell curl', 'arms', 'Biceps')];
-    const [group] = groupExercises(arms, '', null);
-    expect(group.subgroups.map((s) => s.name)).toEqual(['Biceps', 'Triceps']);
-    expect(group.subgroups[0].items.map((e) => e.name)).toEqual(['Barbell curl', 'Hammer curl']);
+    const arms = [makeExercise('Skull crusher', 'arms', 'Triceps'), makeExercise('Hammer curl', 'arms', 'Biceps'), makeExercise('Barbell curl', 'arms', 'Biceps')];
+    const [armsGroup] = groupExercises(arms, '', null);
+    expect(armsGroup.subgroups.map((subgroup) => subgroup.name)).toEqual(['Biceps', 'Triceps']);
+    expect(armsGroup.subgroups[0].exercises.map((groupedExercise) => groupedExercise.name)).toEqual(['Barbell curl', 'Hammer curl']);
 });

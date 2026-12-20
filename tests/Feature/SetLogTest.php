@@ -28,7 +28,7 @@ class SetLogTest extends TestCase
     {
         $this->putJson("$this->url/1", ['weight' => 80, 'reps' => 7])->assertOk();
         $this->putJson("$this->url/1", ['weight' => 82.5, 'reps' => 6])->assertOk();
-        $this->assertSame([[82.5, 6]], SetLog::all()->map(fn ($s) => [$s->weight, $s->reps])->all());
+        $this->assertSame([[82.5, 6]], SetLog::all()->map(fn ($setLog) => [$setLog->weight, $setLog->reps])->all());
     }
 
     public function test_saving_returns_the_set(): void
@@ -84,7 +84,7 @@ class SetLogTest extends TestCase
 
         $this->putJson("$this->url/1", ['weight' => 85, 'reps' => 5])->assertOk();
         $this->deleteJson("$this->url/2")->assertNoContent();
-        $this->assertSame([[85.0, 5]], SetLog::all()->map(fn ($s) => [$s->weight, $s->reps])->all());
+        $this->assertSame([[85.0, 5]], SetLog::all()->map(fn ($setLog) => [$setLog->weight, $setLog->reps])->all());
     }
 
     public function test_guests_cannot_save_sets(): void

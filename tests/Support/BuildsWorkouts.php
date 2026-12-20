@@ -43,13 +43,13 @@ trait BuildsWorkouts
             'finished_at' => $finished,
         ]);
 
-        foreach ($workout->exercises as $position => $row) {
+        foreach ($workout->exercises as $position => $workoutExercise) {
             $sessionExercise = $session->exercises()->create([
-                'exercise_id' => $row->exercise_id,
+                'exercise_id' => $workoutExercise->exercise_id,
                 'position' => $position,
-                'target_sets' => $row->target_sets,
+                'target_sets' => $workoutExercise->target_sets,
             ]);
-            $name = $row->exercise->name;
+            $name = $workoutExercise->exercise->name;
             foreach ($setsByExerciseName[$name] ?? [] as $index => [$weight, $reps]) {
                 $set = $sessionExercise->sets()->make(['set_number' => $index + 1, 'weight' => $weight, 'reps' => $reps]);
                 $set->created_at = $set->updated_at = $finished->copy()->subMinutes(30)->addMinutes($index);

@@ -10,13 +10,13 @@ import { ExerciseList } from '@/components/ExerciseList';
 import { Sheet } from '@/components/Sheet';
 import type { Exercise, WorkoutDraft } from '@/types';
 
-type Row = WorkoutDraft['exercises'][number];
+type WorkoutExerciseDraft = WorkoutDraft['exercises'][number];
 type Props = { workout: WorkoutDraft | null; exercises: Exercise[] };
 
-export default function WorkoutForm({ workout, exercises: available }: Props) {
+export default function WorkoutForm({ workout, exercises: availableExercises }: Props) {
     const [name, setName] = useState(workout?.name ?? '');
-    const [rows, setRows] = useState<Row[]>(workout?.exercises ?? []);
-    const [catalog, setCatalog] = useState(available);
+    const [workoutExercises, setWorkoutExercises] = useState<WorkoutExerciseDraft[]>(workout?.exercises ?? []);
+    const [exerciseCatalog, setExerciseCatalog] = useState(availableExercises);
     const [picking, setPicking] = useState(false);
     const [creating, setCreating] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -30,32 +30,32 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
 
     function onDragEnd({ active, over }: DragEndEvent) {
         if (!over || active.id === over.id) return;
-        setRows((current) => {
-            const from = current.findIndex((r) => r.exerciseId === active.id);
-            const to = current.findIndex((r) => r.exerciseId === over.id);
-            return arrayMove(current, from, to);
+        setWorkoutExercises((current) => {
+            const fromIndex = current.findIndex((workoutExercise) => workoutExercise.exerciseId === active.id);
+            const toIndex = current.findIndex((workoutExercise) => workoutExercise.exerciseId === over.id);
+            return arrayMove(current, fromIndex, toIndex);
         });
     }
 
-    function add(exercise: Exercise) {
-        setRows((current) => [...current, { exerciseId: exercise.id, name: exercise.name, targetSets: 3 }]);
+    function addExercise(exercise: Exercise) {
+        setWorkoutExercises((current) => [...current, { exerciseId: exercise.id, name: exercise.name, targetSets: 3 }]);
         setPicking(false);
         setCreating(false);
     }
 
     function submit(event: FormEvent) {
         event.preventDefault();
-        const body = { name, exercises: rows.map((r) => ({ exercise_id: r.exerciseId, target_sets: r.targetSets })) };
+        const workoutValues = { name, exercises: workoutExercises.map((workoutExercise) => ({ exercise_id: workoutExercise.exerciseId, target_sets: workoutExercise.targetSets })) };
         const options = {
             onStart: () => setSaving(true),
             onFinish: () => setSaving(false),
-            onError: (e: Record<string, string>) => setErrors(e),
+            onError: (validationErrors: Record<string, string>) => setErrors(validationErrors),
         };
-        if (workout) router.put(`/workouts/${workout.id}`, body, options);
-        else router.post('/workouts', body, options);
+        if (workout) router.put(`/workouts/${workout.id}`, workoutValues, options);
+        else router.post('/workouts', workoutValues, options);
     }
 
-    const rowError = (index: number) =>
+    const exerciseError = (index: number) =>
         errors[`exercises.${index}.exercise_id`] ?? errors[`exercises.${index}.target_sets`];
 
     return (
@@ -73,7 +73,7 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
                     <span className="text-sm text-muted">Name</span>
                     <input
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={(event) => setName(event.target.value)}
                         placeholder="Push day"
                         maxLength={80}
                         className="h-11 rounded-lg border border-line bg-bg px-3"
@@ -82,17 +82,17 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
                 {errors.name && <p className="mt-1 text-sm text-error">{errors.name}</p>}
 
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-                    <SortableContext items={rows.map((r) => r.exerciseId)} strategy={verticalListSortingStrategy}>
+                    <SortableContext items={workoutExercises.map((workoutExercise) => workoutExercise.exerciseId)} strategy={verticalListSortingStrategy}>
                         <ul className="mt-4 flex flex-col gap-2">
-                            {rows.map((row, index) => (
-                                <SortableRow
-                                    key={row.exerciseId}
-                                    row={row}
-                                    error={rowError(index)}
+                            {workoutExercises.map((workoutExercise, index) => (
+                                <SortableWorkoutExercise
+                                    key={workoutExercise.exerciseId}
+                                    workoutExercise={workoutExercise}
+                                    error={exerciseError(index)}
                                     onSets={(targetSets) =>
-                                        setRows((current) => current.map((r) => (r === row ? { ...r, targetSets } : r)))
+                                        setWorkoutExercises((current) => current.map((otherExercise) => (otherExercise === workoutExercise ? { ...otherExercise, targetSets } : otherExercise)))
                                     }
-                                    onRemove={() => setRows((current) => current.filter((r) => r !== row))}
+                                    onRemove={() => setWorkoutExercises((current) => current.filter((otherExercise) => otherExercise !== workoutExercise))}
                                 />
                             ))}
                         </ul>
@@ -120,8 +120,8 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
                         + New exercise
                     </Button>
                     <ExerciseList
-                        exercises={catalog.filter((e) => !rows.some((r) => r.exerciseId === e.id))}
-                        onSelect={add}
+                        exercises={exerciseCatalog.filter((exercise) => !workoutExercises.some((workoutExercise) => workoutExercise.exerciseId === exercise.id))}
+                        onSelect={addExercise}
                     />
                 </Sheet>
             )}
@@ -130,8 +130,8 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
                 <Sheet title="New exercise" onClose={() => setCreating(false)}>
                     <ExerciseForm
                         onSaved={(exercise) => {
-                            setCatalog((current) => [...current, exercise]);
-                            add(exercise);
+                            setExerciseCatalog((current) => [...current, exercise]);
+                            addExercise(exercise);
                         }}
                     />
                 </Sheet>
@@ -150,16 +150,16 @@ export default function WorkoutForm({ workout, exercises: available }: Props) {
     );
 }
 
-type RowProps = {
-    row: Row;
+type WorkoutExerciseRowProps = {
+    workoutExercise: WorkoutExerciseDraft;
     error?: string;
     onSets: (sets: number) => void;
     onRemove: () => void;
 };
 
-function SortableRow({ row, error, onSets, onRemove }: RowProps) {
+function SortableWorkoutExercise({ workoutExercise, error, onSets, onRemove }: WorkoutExerciseRowProps) {
     const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
-        id: row.exerciseId,
+        id: workoutExercise.exerciseId,
     });
 
     return (
@@ -174,12 +174,12 @@ function SortableRow({ row, error, onSets, onRemove }: RowProps) {
                     ref={setActivatorNodeRef}
                     {...attributes}
                     {...listeners}
-                    aria-label={`Move ${row.name}`}
+                    aria-label={`Move ${workoutExercise.name}`}
                     className="flex min-h-10 min-w-10 cursor-grab touch-none items-center justify-center text-muted"
                 >
                     ⠿
                 </button>
-                <span className="flex-1 font-semibold">{row.name}</span>
+                <span className="flex-1 font-semibold">{workoutExercise.name}</span>
                 <button type="button" onClick={onRemove} className="min-h-10 px-2 text-sm text-muted underline">
                     Remove
                 </button>
@@ -187,13 +187,13 @@ function SortableRow({ row, error, onSets, onRemove }: RowProps) {
             <div className="mt-2 flex items-center justify-between pl-12">
                 <span className="text-sm text-muted">Sets</span>
                 <div className="flex items-center gap-3">
-                    <Button aria-label="Fewer sets" disabled={row.targetSets <= 1} onClick={() => onSets(row.targetSets - 1)} className="w-10 px-0">
+                    <Button aria-label="Fewer sets" disabled={workoutExercise.targetSets <= 1} onClick={() => onSets(workoutExercise.targetSets - 1)} className="w-10 px-0">
                         −
                     </Button>
                     <span className="w-5 text-center font-bold" aria-live="polite">
-                        {row.targetSets}
+                        {workoutExercise.targetSets}
                     </span>
-                    <Button aria-label="More sets" disabled={row.targetSets >= 20} onClick={() => onSets(row.targetSets + 1)} className="w-10 px-0">
+                    <Button aria-label="More sets" disabled={workoutExercise.targetSets >= 20} onClick={() => onSets(workoutExercise.targetSets + 1)} className="w-10 px-0">
                         +
                     </Button>
                 </div>

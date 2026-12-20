@@ -10,7 +10,7 @@ vi.mock('@inertiajs/react', () => ({
     Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 
-const minutes = (n: number) => n * 60_000;
+const minutes = (count: number) => count * 60_000;
 
 function props(startedAt = new Date(Date.now() - minutes(5)).toISOString()) {
     return {
@@ -41,13 +41,13 @@ it('saves every set when several are ticked quickly', async () => {
     render(<SessionShow {...props()} />);
     const user = userEvent.setup();
 
-    for (const n of [1, 2, 3]) await user.click(screen.getByRole('button', { name: `Save set ${n} of Bench press` }));
+    for (const setNumber of [1, 2, 3]) await user.click(screen.getByRole('button', { name: `Save set ${setNumber} of Bench press` }));
 
     await waitFor(() => {
-        for (const n of [1, 2, 3]) expect(screen.getByRole('button', { name: `Save set ${n} of Bench press` })).toHaveAttribute('aria-pressed', 'true');
+        for (const setNumber of [1, 2, 3]) expect(screen.getByRole('button', { name: `Save set ${setNumber} of Bench press` })).toHaveAttribute('aria-pressed', 'true');
     });
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect(fetch.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+    expect(fetch.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
         '/session-exercises/11/sets/1',
         '/session-exercises/11/sets/2',
         '/session-exercises/11/sets/3',
@@ -114,10 +114,10 @@ it('runs the workout timer from the start time', () => {
 });
 
 it('offers to finish at the last set when the workout looks forgotten', async () => {
-    const p = props();
-    p.session = { ...p.session, stale: true, lastSetAt: '2026-12-15T18:42:00Z' };
-    p.exercises[0].sets = [{ number: 1, weight: 80, reps: 7 }] as never;
-    render(<SessionShow {...p} />);
+    const sessionProps = props();
+    sessionProps.session = { ...sessionProps.session, stale: true, lastSetAt: '2026-12-15T18:42:00Z' };
+    sessionProps.exercises[0].sets = [{ number: 1, weight: 80, reps: 7 }] as never;
+    render(<SessionShow {...sessionProps} />);
 
     expect(screen.getByRole('alertdialog')).toHaveTextContent('Still going?');
     await userEvent.setup().click(screen.getByRole('button', { name: /^Finish at/ }));
@@ -126,9 +126,9 @@ it('offers to finish at the last set when the workout looks forgotten', async ()
 
 it('prefills a new exercise from the set above once it is saved', async () => {
     mockFetch({ body: { number: 1, weight: 82.5, reps: 6 } });
-    const p = props();
-    p.exercises[0].last = null as never;
-    render(<SessionShow {...p} />);
+    const sessionProps = props();
+    sessionProps.exercises[0].last = null as never;
+    render(<SessionShow {...sessionProps} />);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Set 1 of Bench press, kg'), '82,5');
     await user.type(screen.getByLabelText('Set 1 of Bench press, reps'), '6');
@@ -139,10 +139,10 @@ it('prefills a new exercise from the set above once it is saved', async () => {
 });
 
 it('asks "Still going?" when the page comes back stale without remounting', () => {
-    const p = props();
-    const { rerender } = render(<SessionShow {...p} />);
+    const sessionProps = props();
+    const { rerender } = render(<SessionShow {...sessionProps} />);
     expect(screen.queryByText('Still going?')).not.toBeInTheDocument();
 
-    rerender(<SessionShow {...p} session={{ ...p.session, stale: true, lastSetAt: '2026-12-15T18:42:00Z' }} />);
+    rerender(<SessionShow {...sessionProps} session={{ ...sessionProps.session, stale: true, lastSetAt: '2026-12-15T18:42:00Z' }} />);
     expect(screen.getByText('Still going?')).toBeInTheDocument();
 });

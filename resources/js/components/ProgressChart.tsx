@@ -22,26 +22,26 @@ const HEIGHT = 160;
 const PAD = { top: 12, right: 14, bottom: 22, left: 40 };
 
 function formatValue(value: number, metric: Metric) {
-    const number = value.toLocaleString('en-GB', { maximumFractionDigits: 1 });
-    return metric === 'reps' ? `${number} reps` : `${number} kg`;
+    const roundedValue = value.toLocaleString('en-GB', { maximumFractionDigits: 1 });
+    return metric === 'reps' ? `${roundedValue} reps` : `${roundedValue} kg`;
 }
 
 /** Three round tick values covering min..max, so the axis fits the data instead of starting at 0. */
 function ticks(min: number, max: number): number[] {
-    const span = max - min || Math.max(Math.abs(max) * 0.1, 1);
-    const raw = span / 2;
-    const magnitude = 10 ** Math.floor(Math.log10(raw));
-    const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((s) => s >= raw)!;
-    const low = Math.floor(min / step) * step;
-    const values = [low, low + step, low + 2 * step];
-    while (values[values.length - 1] < max) values.push(values[values.length - 1] + step);
-    return values;
+    const valueRange = max - min || Math.max(Math.abs(max) * 0.1, 1);
+    const roughStep = valueRange / 2;
+    const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+    const step = [1, 2, 2.5, 5, 10].map((multiplier) => multiplier * magnitude).find((roundStep) => roundStep >= roughStep)!;
+    const firstTick = Math.floor(min / step) * step;
+    const tickValues = [firstTick, firstTick + step, firstTick + 2 * step];
+    while (tickValues[tickValues.length - 1] < max) tickValues.push(tickValues[tickValues.length - 1] + step);
+    return tickValues;
 }
 
 export function ProgressChart({ sessions, metric }: Props) {
     const points = sessions
-        .filter((s) => s.point[metric] !== null)
-        .map((s) => ({ session: s, value: s.point[metric] as number, time: new Date(s.finishedAt).getTime() }))
+        .filter((session) => session.point[metric] !== null)
+        .map((session) => ({ session, value: session.point[metric] as number, time: new Date(session.finishedAt).getTime() }))
         .reverse();
     const [selected, setSelected] = useState(points.length - 1);
 
@@ -51,50 +51,51 @@ export function ProgressChart({ sessions, metric }: Props) {
         return <p className="rounded-2xl bg-card p-4 text-muted">Log this exercise to see your progress here.</p>;
     }
 
-    const current = points[Math.min(selected, points.length - 1)];
-    const values = points.map((p) => p.value);
-    const axis = ticks(Math.min(...values), Math.max(...values));
-    const [yMin, yMax] = [axis[0], axis[axis.length - 1]];
-    const [tMin, tMax] = [points[0].time, points[points.length - 1].time];
+    const selectedPoint = points[Math.min(selected, points.length - 1)];
+    const pointValues = points.map((point) => point.value);
+    const axisTicks = ticks(Math.min(...pointValues), Math.max(...pointValues));
+    const [axisMin, axisMax] = [axisTicks[0], axisTicks[axisTicks.length - 1]];
+    const [firstTime, lastTime] = [points[0].time, points[points.length - 1].time];
     const plotWidth = WIDTH - PAD.left - PAD.right;
     const plotHeight = HEIGHT - PAD.top - PAD.bottom;
-    const x = (time: number) => (tMax === tMin ? PAD.left + plotWidth / 2 : PAD.left + ((time - tMin) / (tMax - tMin)) * plotWidth);
-    const y = (value: number) => PAD.top + plotHeight - ((value - yMin) / (yMax - yMin || 1)) * plotHeight;
+    const xForTime = (time: number) =>
+        lastTime === firstTime ? PAD.left + plotWidth / 2 : PAD.left + ((time - firstTime) / (lastTime - firstTime)) * plotWidth;
+    const yForValue = (value: number) => PAD.top + plotHeight - ((value - axisMin) / (axisMax - axisMin || 1)) * plotHeight;
     const hitWidth = Math.max(24, Math.min(48, plotWidth / points.length));
     const dateLabels = points.length === 1 ? [points[0]] : [points[0], points[points.length - 1]];
 
     return (
         <div>
             <div role="status" aria-live="polite" className="min-h-12">
-                <b className="block text-lg">{formatValue(current.value, metric)}</b>
+                <b className="block text-lg">{formatValue(selectedPoint.value, metric)}</b>
                 <span className="text-sm text-muted">
-                    {formatDate(current.session.finishedAt)} · {current.session.sets.map(formatSet).join(', ')}
+                    {formatDate(selectedPoint.session.finishedAt)} · {selectedPoint.session.sets.map(formatSet).join(', ')}
                 </span>
             </div>
             <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="mt-2 w-full" aria-label="Progress graph">
-                {axis.map((tick) => (
+                {axisTicks.map((tick) => (
                     <g key={tick}>
-                        <line x1={PAD.left - 4} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} stroke="var(--line)" strokeWidth={1} />
-                        <text x={PAD.left - 8} y={y(tick) + 3} textAnchor="end" fontSize={10} fill="var(--muted)">
+                        <line x1={PAD.left - 4} x2={WIDTH - PAD.right} y1={yForValue(tick)} y2={yForValue(tick)} stroke="var(--line)" strokeWidth={1} />
+                        <text x={PAD.left - 8} y={yForValue(tick) + 3} textAnchor="end" fontSize={10} fill="var(--muted)">
                             {tick.toLocaleString('en-GB')}
                         </text>
                     </g>
                 ))}
-                {dateLabels.map((p, i) => (
+                {dateLabels.map((labelPoint, labelIndex) => (
                     <text
-                        key={p.session.id}
-                        x={x(p.time)}
+                        key={labelPoint.session.id}
+                        x={xForTime(labelPoint.time)}
                         y={HEIGHT - 6}
-                        textAnchor={points.length === 1 ? 'middle' : i === 0 ? 'start' : 'end'}
+                        textAnchor={points.length === 1 ? 'middle' : labelIndex === 0 ? 'start' : 'end'}
                         fontSize={10}
                         fill="var(--muted)"
                     >
-                        {formatDate(p.session.finishedAt)}
+                        {formatDate(labelPoint.session.finishedAt)}
                     </text>
                 ))}
                 {points.length > 1 && (
                     <polyline
-                        points={points.map((p) => `${x(p.time)},${y(p.value)}`).join(' ')}
+                        points={points.map((point) => `${xForTime(point.time)},${yForValue(point.value)}`).join(' ')}
                         fill="none"
                         stroke="var(--chart)"
                         strokeWidth={2}
@@ -102,19 +103,19 @@ export function ProgressChart({ sessions, metric }: Props) {
                         strokeLinecap="round"
                     />
                 )}
-                {points.map((p, i) => (
+                {points.map((point, pointIndex) => (
                     <g
-                        key={p.session.id}
+                        key={point.session.id}
                         role="button"
                         tabIndex={0}
-                        aria-label={`${formatDate(p.session.finishedAt)}: ${formatValue(p.value, metric)}`}
-                        aria-pressed={i === selected}
-                        onClick={() => setSelected(i)}
-                        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelected(i))}
+                        aria-label={`${formatDate(point.session.finishedAt)}: ${formatValue(point.value, metric)}`}
+                        aria-pressed={pointIndex === selected}
+                        onClick={() => setSelected(pointIndex)}
+                        onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), setSelected(pointIndex))}
                         className="cursor-pointer outline-none [&:focus-visible_circle]:stroke-text"
                     >
-                        <rect x={x(p.time) - hitWidth / 2} y={0} width={hitWidth} height={HEIGHT - PAD.bottom} fill="transparent" />
-                        <circle cx={x(p.time)} cy={y(p.value)} r={i === selected ? 6 : points.length > 20 ? 2.5 : 4} fill="var(--chart)" stroke="var(--bg)" strokeWidth={2} />
+                        <rect x={xForTime(point.time) - hitWidth / 2} y={0} width={hitWidth} height={HEIGHT - PAD.bottom} fill="transparent" />
+                        <circle cx={xForTime(point.time)} cy={yForValue(point.value)} r={pointIndex === selected ? 6 : points.length > 20 ? 2.5 : 4} fill="var(--chart)" stroke="var(--bg)" strokeWidth={2} />
                     </g>
                 ))}
             </svg>

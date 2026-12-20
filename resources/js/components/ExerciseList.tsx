@@ -11,45 +11,45 @@ type Props = {
 
 export function ExerciseList({ exercises, onSelect, rowAction }: Props) {
     const [query, setQuery] = useState('');
-    const [group, setGroup] = useState<string | null>(null);
-    const groups = groupExercises(exercises, query, group);
+    const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
+    const exerciseGroups = groupExercises(exercises, query, selectedGroup);
 
     return (
         <div>
             <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search exercises"
                 aria-label="Search exercises"
                 className="h-11 w-full rounded-lg border border-line bg-bg px-3"
             />
             <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Muscle group">
-                {[{ value: null, label: 'All' }, ...MUSCLE_GROUPS].map((g) => (
+                {[{ value: null, label: 'All' }, ...MUSCLE_GROUPS].map((groupOption) => (
                     <button
-                        key={g.label}
+                        key={groupOption.label}
                         type="button"
-                        aria-pressed={group === g.value}
-                        onClick={() => setGroup(g.value)}
+                        aria-pressed={selectedGroup === groupOption.value}
+                        onClick={() => setSelectedGroup(groupOption.value)}
                         className={`min-h-9 flex-none rounded-full px-4 text-sm ${
-                            group === g.value ? 'bg-primary text-on-primary' : 'bg-line text-text'
+                            selectedGroup === groupOption.value ? 'bg-primary text-on-primary' : 'bg-line text-text'
                         }`}
                     >
-                        {g.label}
+                        {groupOption.label}
                     </button>
                 ))}
             </div>
 
-            {groups.length === 0 && <p className="mt-6 text-muted">No exercises found.</p>}
+            {exerciseGroups.length === 0 && <p className="mt-6 text-muted">No exercises found.</p>}
 
-            {groups.map((g) => (
-                <section key={g.group} className="mt-5">
-                    <h2 className="text-lg font-bold">{g.label}</h2>
-                    {g.subgroups.map((s) => (
-                        <div key={s.name ?? 'all'}>
-                            {s.name && <h3 className="mt-3 text-sm text-muted">{s.name}</h3>}
+            {exerciseGroups.map((exerciseGroup) => (
+                <section key={exerciseGroup.group} className="mt-5">
+                    <h2 className="text-lg font-bold">{exerciseGroup.label}</h2>
+                    {exerciseGroup.subgroups.map((subgroup) => (
+                        <div key={subgroup.name ?? 'all'}>
+                            {subgroup.name && <h3 className="mt-3 text-sm text-muted">{subgroup.name}</h3>}
                             <ul>
-                                {s.items.map((exercise) => (
+                                {subgroup.exercises.map((exercise) => (
                                     <li key={exercise.id} className="flex items-center border-b border-line">
                                         <button
                                             type="button"

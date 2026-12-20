@@ -22,7 +22,7 @@ export default function Login() {
                         autoComplete="username"
                         required
                         value={form.data.email}
-                        onChange={(e) => form.setData('email', e.target.value)}
+                        onChange={(event) => form.setData('email', event.target.value)}
                         className="h-11 rounded-lg border border-line bg-bg px-3"
                     />
                 </label>
@@ -33,7 +33,7 @@ export default function Login() {
                         autoComplete="current-password"
                         required
                         value={form.data.password}
-                        onChange={(e) => form.setData('password', e.target.value)}
+                        onChange={(event) => form.setData('password', event.target.value)}
                         className="h-11 rounded-lg border border-line bg-bg px-3"
                     />
                 </label>

@@ -21,7 +21,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, cancelLabel 
                 aria-modal="true"
                 aria-labelledby="confirm-title"
                 className="w-full max-w-sm rounded-2xl bg-bg p-5 shadow-lg"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
             >
                 <h2 id="confirm-title" className="text-lg font-bold">
                     {title}

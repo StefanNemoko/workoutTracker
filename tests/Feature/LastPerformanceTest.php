@@ -22,10 +22,10 @@ class LastPerformanceTest extends TestCase
         $this->logSession($arms, '2026-12-05 18:00', ['Bench' => [[70, 10]]]);
         $this->logSession($push, '2026-12-08 18:00', ['Bench' => []]);
         $id = Exercise::firstWhere('name', 'Bench')->id;
-        $last = app(LastPerformance::class)->for([$id])[$id];
-        $this->assertSame('Arms', $last['workoutName']);
-        $this->assertSame($arms->id, $last['workoutId']);
-        $this->assertSame([['number' => 1, 'weight' => 70.0, 'reps' => 10]], $last['sets']);
+        $lastTime = app(LastPerformance::class)->for([$id])[$id];
+        $this->assertSame('Arms', $lastTime['workoutName']);
+        $this->assertSame($arms->id, $lastTime['workoutId']);
+        $this->assertSame([['number' => 1, 'weight' => 70.0, 'reps' => 10]], $lastTime['sets']);
     }
 
     public function test_the_workout_in_progress_does_not_count(): void

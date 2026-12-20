@@ -1,10 +1,10 @@
 /** "24:16" under an hour, "1:02:05" from an hour. */
-export function formatElapsed(ms: number): string {
-    const total = Math.max(0, Math.floor(ms / 1000));
-    const h = Math.floor(total / 3600);
-    const m = Math.floor((total % 3600) / 60);
-    const s = String(total % 60).padStart(2, '0');
-    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+export function formatElapsed(milliseconds: number): string {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = String(totalSeconds % 60).padStart(2, '0');
+    return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${minutes}:${seconds}`;
 }
 
 function startOfDay(date: Date): number {
@@ -35,8 +35,8 @@ export function formatTime(iso: string): string {
 /** "52 min", or "1 h 5 min" from an hour. */
 export function formatDuration(startIso: string, endIso: string): string {
     const minutes = Math.max(0, Math.floor((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000));
-    const h = Math.floor(minutes / 60);
-    return h > 0 ? `${h} h ${minutes % 60} min` : `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }
 
 /** A calendar day on the phone as "2026-12-20", optionally moved by some days. */

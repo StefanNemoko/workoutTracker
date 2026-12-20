@@ -16,36 +16,36 @@ class BackupDatabase extends Command
 
     public function handle(): int
     {
-        $dir = config('backup.path');
-        File::ensureDirectoryExists($dir);
-        $file = $dir.'/workout-'.now()->utc()->format('Ymd-His').'.sqlite';
+        $backupDirectory = config('backup.path');
+        File::ensureDirectoryExists($backupDirectory);
+        $backupFile = $backupDirectory.'/workout-'.now()->utc()->format('Ymd-His').'.sqlite';
 
         try {
             // A consistent copy even while the app is writing; a plain file copy of a WAL database is not.
-            DB::statement('VACUUM INTO ?', [$file]);
-        } catch (Throwable $e) {
-            $this->error("Backup failed: {$e->getMessage()}");
+            DB::statement('VACUUM INTO ?', [$backupFile]);
+        } catch (Throwable $exception) {
+            $this->error("Backup failed: {$exception->getMessage()}");
 
             return self::FAILURE;
         }
 
-        $this->info("Backup written to {$file}");
-        $this->prune($dir);
+        $this->info("Backup written to {$backupFile}");
+        $this->prune($backupDirectory);
 
         return self::SUCCESS;
     }
 
-    private function prune(string $dir): void
+    private function prune(string $backupDirectory): void
     {
         $cutoff = now()->utc()->subDays(config('backup.keep_days'));
 
-        foreach (File::glob("{$dir}/workout-*.sqlite") as $path) {
-            if (! preg_match('/workout-(\d{8}-\d{6})\.sqlite$/', $path, $match)) {
+        foreach (File::glob("{$backupDirectory}/workout-*.sqlite") as $backupPath) {
+            if (! preg_match('/workout-(\d{8}-\d{6})\.sqlite$/', $backupPath, $timestampMatch)) {
                 continue;
             }
-            if (Carbon::createFromFormat('Ymd-His', $match[1], 'UTC')->lessThan($cutoff)) {
-                File::delete($path);
-                $this->line('Deleted old backup '.basename($path));
+            if (Carbon::createFromFormat('Ymd-His', $timestampMatch[1], 'UTC')->lessThan($cutoff)) {
+                File::delete($backupPath);
+                $this->line('Deleted old backup '.basename($backupPath));
             }
         }
     }

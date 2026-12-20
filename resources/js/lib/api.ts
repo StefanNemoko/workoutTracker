@@ -11,8 +11,8 @@ export class ApiError extends Error {
 }
 
 function xsrfToken(): string {
-    const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
-    return match ? decodeURIComponent(match[1]) : '';
+    const tokenMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return tokenMatch ? decodeURIComponent(tokenMatch[1]) : '';
 }
 
 /**
@@ -41,8 +41,8 @@ export async function api<T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: str
         throw new ApiError('login', "You've been logged out.");
     }
     if (response.status === 422) {
-        const data = await response.json().catch(() => ({}));
-        throw new ApiError('invalid', data.message ?? 'Check the values and try again.', data.errors ?? {});
+        const errorBody = await response.json().catch(() => ({}));
+        throw new ApiError('invalid', errorBody.message ?? 'Check the values and try again.', errorBody.errors ?? {});
     }
     if (!response.ok) {
         throw new ApiError('server', 'Something went wrong on the server.');

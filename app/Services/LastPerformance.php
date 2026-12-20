@@ -16,10 +16,10 @@ class LastPerformance
      */
     public function for(array $exerciseIds): array
     {
-        $result = [];
+        $lastPerformanceByExerciseId = [];
 
         foreach (array_unique($exerciseIds) as $exerciseId) {
-            $row = SessionExercise::query()
+            $latestSessionExercise = SessionExercise::query()
                 ->select('session_exercises.*')
                 ->join('workout_sessions', 'workout_sessions.id', '=', 'session_exercises.workout_session_id')
                 ->where('session_exercises.exercise_id', $exerciseId)
@@ -30,16 +30,16 @@ class LastPerformance
                 ->with(['session', 'sets'])
                 ->first();
 
-            if ($row) {
-                $result[$exerciseId] = [
-                    'date' => $row->session->finished_at,
-                    'workoutId' => $row->session->workout_id,
-                    'workoutName' => $row->session->workout_name,
-                    'sets' => $row->sets->map->toValue()->all(),
+            if ($latestSessionExercise) {
+                $lastPerformanceByExerciseId[$exerciseId] = [
+                    'date' => $latestSessionExercise->session->finished_at,
+                    'workoutId' => $latestSessionExercise->session->workout_id,
+                    'workoutName' => $latestSessionExercise->session->workout_name,
+                    'sets' => $latestSessionExercise->sets->map->toValue()->all(),
                 ];
             }
         }
 
-        return $result;
+        return $lastPerformanceByExerciseId;
     }
 }
